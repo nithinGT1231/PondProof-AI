@@ -17,3 +17,12 @@ pyserial>=3.5
 
 # Weekly PDF reporting
 reportlab>=4.0.0
+
+# Crisp Multilingual Neural & Google Voice TTS
+gTTS>=2.5.4
+edge-tts>=7.0.0
+
+# Automated testing & NFR code coverage
+pytest>=8.0.0
+coverage>=7.6.0
+pytest-cov>=5.0.0

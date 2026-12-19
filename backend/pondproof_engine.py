@@ -17,10 +17,13 @@ import sqlite3
 import sys
 import threading
 import time
+import warnings
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel\.delayed.*", category=UserWarning)
 
 import joblib
 import numpy as np
@@ -3438,7 +3441,7 @@ class PondProofEngine:
         is_fault = risk_level == "SENSOR_FAULT" or str(analysis.get("pond_nature")) == "sensor_reliability_fault"
         do_val = float(readings.get("do_mg_l", 99.0)) if has_live else 99.0
         low_do = has_live and (do_val < do_lo) and not is_fault
-        is_crit = has_live and not is_fault and (low_do or risk_level == "CRITICAL")
+        is_crit = has_live and not is_fault and (low_do or risk_level in ("CRITICAL", "HIGH"))
 
         if is_crit:
             crisis_key = "low_do" if low_do else f"crit_{analysis.get('pond_nature', 'pond')}"
@@ -3461,13 +3464,21 @@ class PondProofEngine:
                 sensor_name = "Multi-Sensor Water Risk"
                 sensor_val = f"Risk {analysis.get('risk_score', 80)}/100"
                 reason = str(analysis.get("pond_summary") or "Critical water quality stress detected in Pond 1.")
+            status_summary = (
+                f"CRITICAL • {title.replace('EMERGENCY: ', '')} | "
+                f"DO {do_val:.1f} mg/L • Temp {readings.get('temp_c', '--')}°C • pH {readings.get('ph', '--')}"
+            )
             return {
                 "emergency_active": not acked,
                 "crisis_detected": True,
                 "acknowledged": acked,
                 "is_test": False,
+                "has_live_data": has_live,
                 "incident_id": self._emergency_seq,
                 "severity": "CRITICAL",
+                "pond_status_label": "CRITICAL",
+                "status_summary": status_summary,
+                "alert_key": f"CRITICAL:{crisis_key}",
                 "pond_id": "pond_1",
                 "pond_name": "Pond 1 — ESP32 Live Pond",
                 "sensor": sensor_name,
@@ -3481,20 +3492,69 @@ class PondProofEngine:
             }
 
         self._emergency_active_key = None
+        if not has_live:
+            return {
+                "emergency_active": False,
+                "crisis_detected": False,
+                "acknowledged": True,
+                "is_test": False,
+                "has_live_data": False,
+                "incident_id": self._emergency_seq,
+                "severity": "WAITING",
+                "pond_status_label": "WAITING",
+                "status_summary": "Connected to Server • Waiting for live ESP32 sensor stream",
+                "alert_key": "WAITING",
+                "pond_id": "pond_1",
+                "pond_name": "Pond 1 — ESP32 Live Pond",
+                "sensor": "All Probes",
+                "sensor_value": "Awaiting Live",
+                "title": "Waiting for Live Sensor Data",
+                "reason": "ESP32 sensor stream is not sending live readings right now.",
+                "recommended_action": "Check ESP32 power, probe connections, or Wi-Fi / USB COM7 bridge.",
+                "readings": readings,
+                "risk_level": risk_level,
+                "timestamp": str(latest.get("timestamp") or _now_iso()),
+            }
+
+        sugg = list(analysis.get("suggestions") or [])
+        pond_title = str(analysis.get("pond_title") or "All Systems Optimal")
+        pond_summary = str(analysis.get("pond_summary") or "All 5 water quality sensors are within safe limits.")
+        rec_action = sugg[0] if sugg else "Continue routine water monitoring and scheduled feeding."
+        do_margin_low = do_val <= (do_lo + 0.5)
+        is_warn = risk_level in ("WATCH", "WARNING", "SENSOR_FAULT") or do_margin_low or is_fault
+        severity_label = (
+            "SENSOR_FAULT" if is_fault
+            else ("WARNING" if (risk_level == "WARNING" or do_margin_low) else ("WATCH" if risk_level == "WATCH" else "NORMAL"))
+        )
+        if do_margin_low and risk_level == "NORMAL":
+            pond_title = f"Dissolved Oxygen Dropping ({do_val:.2f} mg/L)"
+            pond_summary = f"Dissolved Oxygen is nearing safe floor ({do_lo:.1f} mg/L)."
+            rec_action = sugg[0] if sugg else "Run paddlewheel aerators early and reduce feed ration."
+
+        sensor_val_str = f"{do_val:.2f} mg/L"
+        status_summary = (
+            f"{severity_label} • {pond_title} | "
+            f"DO {do_val:.1f} mg/L • Temp {readings.get('temp_c', '--')}°C • "
+            f"pH {readings.get('ph', '--')} • Salt {readings.get('tds_ppt', '--')} ppt"
+        )
         return {
             "emergency_active": False,
             "crisis_detected": False,
             "acknowledged": True,
             "is_test": False,
+            "has_live_data": True,
             "incident_id": self._emergency_seq,
-            "severity": "NORMAL",
+            "severity": severity_label,
+            "pond_status_label": severity_label,
+            "status_summary": status_summary,
+            "alert_key": f"{severity_label}:{analysis.get('pond_nature', 'pond')}:{round(do_val, 1)}" if is_warn else "NORMAL",
             "pond_id": "pond_1",
             "pond_name": "Pond 1 — ESP32 Live Pond",
-            "sensor": "All Probes",
-            "sensor_value": f"{readings.get('do_mg_l', '--')} mg/L" if readings else "Awaiting Live",
-            "title": "All Systems Nominal",
-            "reason": "No unacknowledged emergency conditions on Pond 1.",
-            "recommended_action": "Continue regular telemetry monitoring.",
+            "sensor": "Dissolved Oxygen (DO)" if do_margin_low else "All Probes",
+            "sensor_value": sensor_val_str,
+            "title": pond_title if is_warn else "All Systems Nominal",
+            "reason": pond_summary if is_warn else "All 5 live probes within target aquaculture limits.",
+            "recommended_action": rec_action,
             "readings": readings,
             "risk_level": risk_level,
             "timestamp": str(latest.get("timestamp") or _now_iso()),

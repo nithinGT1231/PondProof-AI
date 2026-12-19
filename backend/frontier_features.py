@@ -9,16 +9,23 @@ Implements:
 
 from __future__ import annotations
 
+import asyncio
+from collections import OrderedDict
 import hashlib
+import io
 import json
 import math
+import re
 import sqlite3
 import sys
 import threading
+import warnings
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
+
+warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel\.delayed.*", category=UserWarning)
 
 import joblib
 import numpy as np
@@ -58,6 +65,9 @@ class VirtualSoftSensor:
             train_and_save()
         bundle = joblib.load(bundle_path)
         self.models: dict[str, Any] = bundle["models"]
+        for m in self.models.values():
+            if hasattr(m, "n_jobs"):
+                m.n_jobs = 1
         self.metrics: dict[str, dict[str, float]] = bundle["metrics"]
 
     @staticmethod
@@ -497,13 +507,197 @@ class FederatedOutbreakRadar:
 
 
 SUPPORTED_VOICE_LANGUAGES: dict[str, dict[str, str]] = {
-    "en": {"name": "English", "bcp47": "en-IN"},
-    "te": {"name": "తెలుగు (Telugu)", "bcp47": "te-IN"},
-    "hi": {"name": "हिन्दी (Hindi)", "bcp47": "hi-IN"},
-    "ta": {"name": "தமிழ் (Tamil)", "bcp47": "ta-IN"},
-    "or": {"name": "ଓଡ଼ିଆ (Odia)", "bcp47": "or-IN"},
-    "bn": {"name": "বাংলা (Bengali)", "bcp47": "bn-IN"},
+    "en": {
+        "name": "English",
+        "bcp47": "en-IN",
+        "neural_voice": "en-IN-NeerjaExpressiveNeural",
+        "gtts_lang": "en",
+        "region": "All India",
+    },
+    "te": {
+        "name": "తెలుగు (Telugu)",
+        "bcp47": "te-IN",
+        "neural_voice": "te-IN-ShrutiNeural",
+        "gtts_lang": "te",
+        "region": "Andhra Pradesh & Telangana",
+    },
+    "hi": {
+        "name": "हिन्दी (Hindi)",
+        "bcp47": "hi-IN",
+        "neural_voice": "hi-IN-SwaraNeural",
+        "gtts_lang": "hi",
+        "region": "North & Central India",
+    },
+    "ta": {
+        "name": "தமிழ் (Tamil)",
+        "bcp47": "ta-IN",
+        "neural_voice": "ta-IN-PallaviNeural",
+        "gtts_lang": "ta",
+        "region": "Tamil Nadu",
+    },
+    "kn": {
+        "name": "ಕನ್ನಡ (Kannada)",
+        "bcp47": "kn-IN",
+        "neural_voice": "kn-IN-SapnaNeural",
+        "gtts_lang": "kn",
+        "region": "Karnataka",
+    },
+    "ml": {
+        "name": "മലയാളം (Malayalam)",
+        "bcp47": "ml-IN",
+        "neural_voice": "ml-IN-SobhanaNeural",
+        "gtts_lang": "ml",
+        "region": "Kerala",
+    },
+    "bn": {
+        "name": "বাংলা (Bengali)",
+        "bcp47": "bn-IN",
+        "neural_voice": "bn-IN-TanishaaNeural",
+        "gtts_lang": "bn",
+        "region": "West Bengal",
+    },
+    "or": {
+        "name": "ଓଡ଼ିଆ (Odia)",
+        "bcp47": "or-IN",
+        "neural_voice": "",
+        "gtts_lang": "",
+        "region": "Odisha",
+    },
 }
+
+_TTS_CACHE_LOCK = threading.Lock()
+_TTS_AUDIO_CACHE: OrderedDict[tuple[str, str, str], tuple[bytes, str]] = OrderedDict()
+_TTS_CACHE_MAX_ITEMS = 64
+
+
+def prepare_tts_text(text: str, lang: str = "en") -> str:
+    """Normalize symbols, emojis, and aquaculture units for crisp spoken clarity."""
+    clean = str(text or "").strip()
+    if not clean:
+        return ""
+    # Remove decorative emojis & UI glyphs that cause robotic reading pauses
+    clean = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27bf✓⚠🔊🔔❓🛡️🌾🔧]+", " ", clean)
+    clean = clean.replace("—", ", ").replace("•", ", ").replace("→", ", ")
+    code = lang if lang in SUPPORTED_VOICE_LANGUAGES else "en"
+
+    if code == "en":
+        clean = re.sub(r"\bDO\b", "dissolved oxygen", clean)
+        clean = re.sub(r"\bpH\b", "P H", clean, flags=re.IGNORECASE)
+        clean = re.sub(r"\bTDS\b", "salinity", clean, flags=re.IGNORECASE)
+        clean = clean.replace("mg/L", "milligrams per liter")
+        clean = clean.replace("°C", " degrees Celsius")
+        clean = re.sub(r"\bNTU\b", "N T U", clean, flags=re.IGNORECASE)
+        clean = re.sub(r"\bppt\b", "parts per thousand", clean, flags=re.IGNORECASE)
+        clean = re.sub(r"\bR2\b", "R 2", clean)
+    elif code == "te":
+        clean = clean.replace("AI", "ఏ ఐ").replace("pH", "పి హెచ్").replace("DO", "ఆక్సిజన్")
+        clean = clean.replace("mg/L", "ఎంజీ పర్ లీటర్").replace("°C", " డిగ్రీలు")
+    elif code == "hi":
+        clean = clean.replace("AI", "ए आई").replace("pH", "पी एच").replace("DO", "ऑक्सीजन")
+        clean = clean.replace("mg/L", "मिलीग्राम प्रति लीटर").replace("°C", " डिग्री")
+    elif code == "ta":
+        clean = clean.replace("AI", "ஏ ஐ").replace("pH", "பி ஹெச்").replace("DO", "ஆக்ஸிஜன்")
+        clean = clean.replace("mg/L", "மில்லிகிராம்").replace("°C", " டிகிரி")
+    elif code == "kn":
+        clean = clean.replace("AI", "ಎ ಐ").replace("pH", "ಪಿ ಎಚ್").replace("DO", "ಆಮ್ಲಜನಕ")
+        clean = clean.replace("mg/L", "ಮಿಲಿಗ್ರಾಂ").replace("°C", " ಡಿಗ್ರಿ")
+    elif code == "ml":
+        clean = clean.replace("AI", "എ ഐ").replace("pH", "പി എച്ച്").replace("DO", "ഓക്സിജൻ")
+        clean = clean.replace("mg/L", "മില്ലിഗ്രാം").replace("°C", " ഡിഗ്രി")
+    elif code == "bn":
+        clean = clean.replace("AI", "এ আই").replace("pH", "পি এইচ").replace("DO", "অক্সিজেন")
+        clean = clean.replace("mg/L", "মিলিগ্রাম").replace("°C", " ডিগ্রি")
+
+    clean = re.sub(r"\s+", " ", clean).strip()
+    return clean[:900]
+
+
+def _synthesize_edge_tts_sync(spoken_text: str, voice_name: str) -> bytes:
+    import edge_tts  # type: ignore
+
+    async def _run() -> bytes:
+        comm = edge_tts.Communicate(spoken_text, voice_name, rate="-4%")
+        parts: list[bytes] = []
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio":
+                parts.append(chunk["data"])
+        return b"".join(parts)
+
+    loop = asyncio.new_event_loop()
+    try:
+        asyncio.set_event_loop(loop)
+        audio = loop.run_until_complete(_run())
+    finally:
+        asyncio.set_event_loop(None)
+        loop.close()
+    if not audio:
+        raise RuntimeError("Edge neural TTS returned empty audio.")
+    return audio
+
+
+def _synthesize_gtts_sync(spoken_text: str, gtts_lang: str) -> bytes:
+    from gtts import gTTS  # type: ignore
+
+    buf = io.BytesIO()
+    tts = gTTS(text=spoken_text, lang=gtts_lang, tld="co.in", slow=False)
+    tts.write_to_fp(buf)
+    audio = buf.getvalue()
+    if not audio:
+        raise RuntimeError("Google TTS returned empty audio.")
+    return audio
+
+
+def synthesize_crisp_tts_audio(
+    text: str,
+    lang: str = "en",
+    engine_pref: str = "auto",
+) -> tuple[bytes, str]:
+    """Synthesize crystal-clear MP3 audio via Neural HD (edge-tts) or Google Voice (gTTS)."""
+    code = lang if lang in SUPPORTED_VOICE_LANGUAGES else "en"
+    meta = SUPPORTED_VOICE_LANGUAGES[code]
+    spoken_text = prepare_tts_text(text, code)
+    if not spoken_text:
+        raise ValueError("Text for voice synthesis cannot be empty.")
+
+    pref = str(engine_pref or "auto").strip().lower()
+    if pref not in {"auto", "neural", "google"}:
+        pref = "auto"
+    cache_key = (code, pref, spoken_text)
+    with _TTS_CACHE_LOCK:
+        cached = _TTS_AUDIO_CACHE.get(cache_key)
+        if cached is not None:
+            _TTS_AUDIO_CACHE.move_to_end(cache_key)
+            return cached
+
+    neural_voice = meta.get("neural_voice", "")
+    gtts_lang = meta.get("gtts_lang", "")
+    attempts: list[tuple[str, Any]] = []
+    if pref == "neural":
+        if neural_voice:
+            attempts.append(("neural-hd", lambda: _synthesize_edge_tts_sync(spoken_text, neural_voice)))
+        if gtts_lang:
+            attempts.append(("google-tts", lambda: _synthesize_gtts_sync(spoken_text, gtts_lang)))
+    else:
+        # Fast Google Voice (gTTS co.in ~0.6s) primary, Neural HD automatic fallback
+        if gtts_lang:
+            attempts.append(("google-tts", lambda: _synthesize_gtts_sync(spoken_text, gtts_lang)))
+        if neural_voice:
+            attempts.append(("neural-hd", lambda: _synthesize_edge_tts_sync(spoken_text, neural_voice)))
+
+    last_err: Exception | None = None
+    for engine_label, fn in attempts:
+        try:
+            audio = fn()
+            with _TTS_CACHE_LOCK:
+                _TTS_AUDIO_CACHE[cache_key] = (audio, engine_label)
+                _TTS_AUDIO_CACHE.move_to_end(cache_key)
+                while len(_TTS_AUDIO_CACHE) > _TTS_CACHE_MAX_ITEMS:
+                    _TTS_AUDIO_CACHE.popitem(last=False)
+            return audio, engine_label
+        except Exception as exc:
+            last_err = exc
+
+    raise RuntimeError(f"Crisp audio synthesis unavailable for {code}: {last_err}")
 
 
 def build_voice_advisory(
@@ -512,7 +706,7 @@ def build_voice_advisory(
     pond_doctor_latest: dict[str, Any] | None = None,
     radar_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Generate a concise ~15-second vernacular spoken farmer briefing."""
+    """Generate a clear, natural vernacular spoken farmer briefing."""
     code = lang if lang in SUPPORTED_VOICE_LANGUAGES else "en"
     lang_meta = SUPPORTED_VOICE_LANGUAGES[code]
 
@@ -521,12 +715,14 @@ def build_voice_advisory(
 
     if not latest.get("has_live_data") or not latest.get("readings"):
         waiting_map = {
-            "en": f"PONDPROOF AI ready for {species_name}. Please connect your pond sensor or move the mobile levers.",
-            "te": f"పాండ్‌ప్రూఫ్ AI {species_name} చెరువు కోసం సిద్ధంగా ఉంది. దయచేసి సెన్సార్‌ను కనెక్ట్ చేయండి.",
-            "hi": f"पॉन्डप्रूफ AI {species_name} तालाब के लिए तैयार है। कृपया सेंसर कनेक्ट करें।",
-            "ta": f"பாண்ட்ப்ரூஃப் AI {species_name} குளத்திற்கு தயாராக உள்ளது. சென்சாரை இணைக்கவும்.",
-            "or": f"ପଣ୍ଡପ୍ରୁଫ୍ AI {species_name} ପୋଖରୀ ପାଇଁ ପ୍ରସ୍ତୁତ। ଦୟାକରି ସେନ୍ସର ସଂଯୋଗ କରନ୍ତୁ।",
-            "bn": f"পন্ডপ্রুফ AI {species_name} পুকুরের জন্য প্রস্তুত। অনুগ্রহ করে সেন্সর সংযুক্ত করুন।",
+            "en": f"PondProof is ready for your {species_name} pond. Please connect the pond sensor to begin live monitoring.",
+            "te": f"పాండ్‌ప్రూఫ్ {species_name} చెరువు కోసం సిద్ధంగా ఉంది. దయచేసి సెన్సార్‌ను కనెక్ట్ చేయండి.",
+            "hi": f"पॉन्डप्रूफ {species_name} तालाब के लिए तैयार है। कृपया सेंसर कनेक्ट करें।",
+            "ta": f"பாண்ட்ப்ரூஃப் {species_name} குளத்திற்கு தயாராக உள்ளது. தயவுசெய்து சென்சாரை இணைக்கவும்.",
+            "kn": f"ಪಾಂಡ್‌ಪ್ರೂಫ್ {species_name} ಕೆರೆಗೆ ಸಿದ್ಧವಾಗಿದೆ. ದಯವಿಟ್ಟು ಸೆನ್ಸಾರ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+            "ml": f"പോണ്ട്പ്രൂഫ് {species_name} കുളത്തിനായി തയ്യാറാണ്. ദയവായി സെൻസർ ബന്ധിപ്പിക്കുക.",
+            "bn": f"পন্ডপ্রুফ {species_name} পুকুরের জন্য প্রস্তুত। অনুগ্রহ করে সেন্সর সংযুক্ত করুন।",
+            "or": f"ପଣ୍ଡପ୍ରୁଫ୍ {species_name} ପୋଖରୀ ପାଇଁ ପ୍ରସ୍ତୁତ। ଦୟାକରି ସେନ୍ସର ସଂଯୋଗ କରନ୍ତୁ।",
         }
         return {
             "lang": code,
@@ -553,27 +749,27 @@ def build_voice_advisory(
     has_radar = bool(radar_state and radar_state.get("upstream_alert_count", 0) > 0)
 
     if code == "te":
-        status_txt = "చెరువు ఆరోగ్యంగా ఉంది" if is_healthy else "చెరువులో జాగ్రత్త అవసరం"
+        status_txt = "చెరువు నీరు ఆరోగ్యంగా ఉంది" if is_healthy else "చెరువులో తక్షణ జాగ్రత్త అవసరం"
         script = (
-            f"రైతు సోదరా, {species_name} చెరువు సమాచారం: {status_txt}. "
-            f"ఆక్సిజన్ {do_v:.1f}, ఉష్ణోగ్రత {temp_v:.1f} డిగ్రీలు, పిహెచ్ {ph_v:.1f} గా ఉంది. "
+            f"రైతు సోదరా, {species_name} చెరువు నివేదిక. {status_txt}. "
+            f"కరిగిన ఆక్సిజన్ {do_v:.1f}, ఉష్ణోగ్రత {temp_v:.1f} డిగ్రీలు, పి హెచ్ {ph_v:.1f} గా ఉంది. "
         )
         if not is_healthy:
-            script += "వెంటనే ఏరేటర్లు ఆన్ చేయండి మరియు తదుపరి మేత తగ్గించండి. "
+            script += "దయచేసి వెంటనే ఏరేటర్లు ఆన్ చేయండి, మరియు తదుపరి మేతను తగ్గించండి. "
         else:
             script += "సాధారణ మేత మరియు ఏరేషన్ కొనసాగించండి. "
         if has_disease:
             script += "పాండ్ డాక్టర్ చేపలో వ్యాధి లక్షణాలు గుర్తించింది, చికిత్స చూడండి. "
         if has_radar:
-            script += "సమీప కాలువ చెరువు నుండి హెచ్చరిక ఉంది, కొత్త నీరు తీసుకోవద్దు."
+            script += "సమీప కాలువ నుండి హెచ్చరిక ఉంది, కొత్త నీరు తీసుకోవద్దు."
     elif code == "hi":
-        status_txt = "तालाब की स्थिति स्वस्थ है" if is_healthy else "तालाब में तुरंत ध्यान देने की आवश्यकता है"
+        status_txt = "तालाब का पानी स्वस्थ है" if is_healthy else "तालाब में तुरंत ध्यान देने की जरूरत है"
         script = (
-            f"किसान भाई, {species_name} तालाब रिपोर्ट: {status_txt}। "
-            f"घुलित ऑक्सीजन {do_v:.1f}, तापमान {temp_v:.1f} डिग्री, और पीएच {ph_v:.1f} है। "
+            f"किसान भाई, {species_name} तालाब की रिपोर्ट। {status_txt}। "
+            f"घुलित ऑक्सीजन {do_v:.1f}, तापमान {temp_v:.1f} डिग्री, और पी एच {ph_v:.1f} है। "
         )
         if not is_healthy:
-            script += "तुरंत एरेटर चालू करें और अगली खुराक कम करें। "
+            script += "तुरंत एरेटर चालू करें, और अगली खुराक कम करें। "
         else:
             script += "सामान्य चारा और एरेशन जारी रखें। "
         if has_disease:
@@ -583,29 +779,59 @@ def build_voice_advisory(
     elif code == "ta":
         status_txt = "குளம் ஆரோக்கியமாக உள்ளது" if is_healthy else "குளத்திற்கு உடனடி கவனம் தேவை"
         script = (
-            f"விவசாயி நண்பரே, {species_name} குளம் நிலை: {status_txt}. "
-            f"ஆக்ஸிஜன் {do_v:.1f}, வெப்பநிலை {temp_v:.1f} டிகிரி, பிஎச் {ph_v:.1f}. "
+            f"விவசாயி நண்பரே, {species_name} குளம் தகவல். {status_txt}. "
+            f"ஆக்ஸிஜன் {do_v:.1f}, வெப்பநிலை {temp_v:.1f} டிகிரி, பி ஹெச் {ph_v:.1f} ஆக உள்ளது. "
         )
         script += "உடனே ஏரேட்டரை இயக்கவும், தீவனத்தை குறைக்கவும். " if not is_healthy else "வழக்கமான தீவனம் தொடரலாம். "
+        if has_disease:
+            script += "பாண்ட் டாக்டர் நோய் அறிகுறிகளை கண்டறிந்துள்ளது, சிகிச்சையை பார்க்கவும். "
+        if has_radar:
+            script += "கால்வாய் எச்சரிக்கை உள்ளது, புதிய தண்ணீர் எடுக்க வேண்டாம்."
+    elif code == "kn":
+        status_txt = "ಕೆರೆಯ ನೀರು ಆರೋಗ್ಯಕರವಾಗಿದೆ" if is_healthy else "ಕೆರೆಯಲ್ಲಿ ತಕ್ಷಣ ಗಮನ ಅಗತ್ಯವಿದೆ"
+        script = (
+            f"ರೈತ ಮಿತ್ರರೇ, {species_name} ಕೆರೆಯ ವರದಿ. {status_txt}. "
+            f"ಆಮ್ಲಜನಕ {do_v:.1f}, ಉಷ್ಣಾಂಶ {temp_v:.1f} ಡಿಗ್ರಿ, ಮತ್ತು ಪಿ ಎಚ್ {ph_v:.1f} ಇದೆ. "
+        )
+        script += "ತಕ್ಷಣ ಏರೇಟರ್‌ಗಳನ್ನು ಆನ್ ಮಾಡಿ, ಮತ್ತು ಆಹಾರವನ್ನು ಕಡಿಮೆ ಮಾಡಿ. " if not is_healthy else "ಸಾಮಾನ್ಯ ಆಹಾರ ಮತ್ತು ಏರೇಶನ್ ಮುಂದುವರಿಸಿ. "
+        if has_disease:
+            script += "ಪಾಂಡ್ ಡಾಕ್ಟರ್ ರೋಗದ ಲಕ್ಷಣಗಳನ್ನು ಪತ್ತೆಹಚ್ಚಿದೆ, ಚಿಕಿತ್ಸೆಯನ್ನು ಪರಿಶೀಲಿಸಿ. "
+        if has_radar:
+            script += "ಹತ್ತಿರದ ಕಾಲುವೆಯಿಂದ ಎಚ್ಚರಿಕೆ ಇದೆ, ಹೊಸ ನೀರು ತುಂಬಿಸಬೇಡಿ."
+    elif code == "ml":
+        status_txt = "കുളത്തിലെ വെള്ളം സുരക്ഷിതമാണ്" if is_healthy else "കുളത്തിൽ അടിയന്തര ശ്രദ്ധ ആവശ്യമാണ്"
+        script = (
+            f"കർഷക സുഹൃത്തേ, {species_name} കുളത്തിന്റെ വിവരങ്ങൾ. {status_txt}. "
+            f"ഓക്സിജൻ {do_v:.1f}, താപനില {temp_v:.1f} ഡിഗ്രി, പി എച്ച് {ph_v:.1f} ആണ്. "
+        )
+        script += "ഉടൻ എയറേറ്ററുകൾ പ്രവർത്തിപ്പിക്കുക, തീറ്റ കുറയ്ക്കുക. " if not is_healthy else "സാധാരണ തീറ്റയും എയറേഷനും തുടരാം. "
+        if has_disease:
+            script += "പോണ്ട് ഡോക്ടർ രോഗലക്ഷണങ്ങൾ കണ്ടെത്തി, ചികിത്സ പരിശോധിക്കുക. "
+        if has_radar:
+            script += "അടുത്ത കനാലിൽ നിന്ന് മുന്നറിയിപ്പുണ്ട്, പുതിയ വെള്ളം എടുക്കരുത്."
+    elif code == "bn":
+        status_txt = "পুকুরের জল সুস্থ আছে" if is_healthy else "পুকুরে জরুরি ব্যবস্থা প্রয়োজন"
+        script = (
+            f"চাষী ভাই, {species_name} পুকুরের খবর। {status_txt}। "
+            f"অক্সিজেন {do_v:.1f}, তাপমাত্রা {temp_v:.1f} ডিগ্রি, এবং পি এইচ {ph_v:.1f} আছে। "
+        )
+        script += "এখনই এরেটর চালু করুন এবং খাবার কম দিন। " if not is_healthy else "স্বাভাবিক খাবার ও এরেশন চালিয়ে যান। "
+        if has_disease:
+            script += "পন্ড ডক্টর মাছের রোগের লক্ষণ পেয়েছে, চিকিৎসা দেখুন। "
+        if has_radar:
+            script += "পাশের খাল থেকে সতর্কতা এসেছে, এখন নতুন জল নেবেন না।"
     elif code == "or":
         status_txt = "ପୋଖରୀ ସୁସ୍ଥ ଅଛି" if is_healthy else "ପୋଖରୀରେ ସତର୍କତା ଆବଶ୍ୟକ"
         script = (
-            f"ଚାଷୀ ଭାଇ, {species_name} ପୋଖରୀ ସୂଚନା: {status_txt}। "
+            f"ଚାଷୀ ଭାଇ, {species_name} ପୋଖରୀ ସୂଚନା। {status_txt}। "
             f"ଅମ୍ଳଜାନ {do_v:.1f}, ତାପମାତ୍ରା {temp_v:.1f} ଡିଗ୍ରୀ, ପିଏଚ୍ {ph_v:.1f}। "
         )
         script += "ତୁରନ୍ତ ଏରେଟର ଚାଲୁ କରନ୍ତୁ।" if not is_healthy else "ସାଧାରଣ ଖାଦ୍ୟ ଦିଅନ୍ତୁ।"
-    elif code == "bn":
-        status_txt = "পুকুরের অবস্থা সুস্থ আছে" if is_healthy else "পুকুরে জরুরি ব্যবস্থা প্রয়োজন"
-        script = (
-            f"চাষী ভাই, {species_name} পুকুরের তথ্য: {status_txt}। "
-            f"অক্সিজেন {do_v:.1f}, তাপমাত্রা {temp_v:.1f} ডিগ্রি, পিএইচ {ph_v:.1f}। "
-        )
-        script += "এখনই এরেটর চালু করুন এবং খাবার কমান।" if not is_healthy else "স্বাভাবিক খাবার চালিয়ে যান।"
     else:
         status_txt = "Pond conditions are healthy" if is_healthy else f"Alert: {an.get('pond_title', risk_level)}"
         script = (
-            f"{species_name} pond update: {status_txt}. "
-            f"Dissolved oxygen is {do_v:.1f} mg per liter, temperature {temp_v:.1f} degrees, pH {ph_v:.1f}. "
+            f"{species_name} pond update. {status_txt}. "
+            f"Dissolved oxygen is {do_v:.1f} milligrams per liter, temperature {temp_v:.1f} degrees, P H {ph_v:.1f}. "
             f"Action: {top_action}"
         )
         if has_disease and pond_doctor_latest:

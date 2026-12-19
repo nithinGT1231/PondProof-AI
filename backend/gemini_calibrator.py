@@ -919,6 +919,247 @@ class SpeciesCalibrationManager:
             "gemini_model": model_used,
         }
 
+    @staticmethod
+    def _build_local_assistant_reply(
+        question: str,
+        state: dict[str, Any],
+        lang: str = "en",
+        pond_doctor_latest: dict[str, Any] | None = None,
+    ) -> str:
+        """Deterministic live-telemetry pond Q&A reply when Gemini API is offline or unconfigured."""
+        q = str(question or "").lower()
+        latest = state.get("latest") or {}
+        sp_cfg = state.get("species_profile") or {}
+        species = str(sp_cfg.get("species_name") or "aquaculture stock").split("(")[0].strip()
+
+        if not latest.get("has_live_data") or not latest.get("readings"):
+            waiting_replies = {
+                "te": f"{species} చెరువు కోసం ఇంకా లైవ్ సెన్సార్ డేటా రాలేదు. దయచేసి ESP32 సెన్సార్ లేదా మొబైల్ లీవర్‌లను కనెక్ట్ చేయండి.",
+                "hi": f"{species} तालाब के लिए अभी लाइव सेंसर डेटा नहीं मिला है। कृपया ESP32 सेंसर या मोबाइल कंट्रोल कनेक्ट करें।",
+                "ta": f"{species} குளத்திற்கான நேரடி சென்சார் தரவு இன்னும் வரவில்லை. தயவுசெய்து ESP32 சென்சாரை இணைக்கவும்.",
+                "kn": f"{species} ಕೆರೆಗಾಗಿ ನೇರ ಸೆನ್ಸಾರ್ ಡೇಟಾ ಇನ್ನೂ ಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ESP32 ಸೆನ್ಸಾರ್ ಸಂಪರ್ಕಿಸಿ.",
+                "ml": f"{species} കുളത്തിന്റെ ലൈവ് സെൻസർ ഡാറ്റ ഇതുവരെ ലഭിച്ചിട്ടില്ല. ദയവായി ESP32 ബന്ധിപ്പിക്കുക.",
+                "bn": f"{species} পুকুরের লাইভ সেন্সর ডেটা এখনও আসেনি। অনুগ্রহ করে ESP32 সংযুক্ত করুন।",
+            }
+            return waiting_replies.get(
+                lang,
+                f"No live sensor readings have arrived yet for your {species} pond. Please connect the ESP32 rig or adjust the live sliders first.",
+            )
+
+        soft = latest.get("soft_sensing") or {}
+        r = soft.get("effective_readings") or latest["readings"]
+        an = latest.get("analysis") or {}
+        tr = latest.get("trust") or {}
+        r2 = state.get("r2_classifier") or {}
+        safe_ranges = sp_cfg.get("safe_ranges") or {}
+
+        do_v = float(r.get("do_mg_l", 0.0))
+        temp_v = float(r.get("temp_c", 0.0))
+        ph_v = float(r.get("ph", 0.0))
+        tds_v = float(r.get("tds_ppt", 0.0))
+        turb_v = float(r.get("turbidity_ntu", 0.0))
+        risk = str(an.get("risk_level") or "NORMAL")
+        sugs = an.get("suggestions") or []
+        top_action = sugs[0] if sugs else "Continue normal aeration and scheduled monitoring."
+
+        # Check specific parameter questions first
+        def _range_str(ch: str, unit: str) -> str:
+            bounds = safe_ranges.get(ch)
+            if isinstance(bounds, (list, tuple)) and len(bounds) == 2:
+                return f"{float(bounds[0]):.1f} to {float(bounds[1]):.1f} {unit}"
+            return "safe range"
+
+        r2_class = str(r2.get("classification") or "")
+        fault_flag = r2_class == "SENSOR FAULT" or tr.get("trust_status") in {"FAULTY", "DEGRADED"}
+        if any(w in q for w in ("fault", "sensor", "broken", "probe", "trust", "wire", "సెన్సార్", "खराब")):
+            if fault_flag:
+                return (
+                    f"Sensor check warning: {r2.get('subtype') or tr.get('trust_status')}. "
+                    f"{r2.get('reason') or 'One probe is behaving anomalously while other sensors remain normal.'} "
+                    f"Inspect the probe wiring and clean before acting on alarms."
+                )
+            return (
+                f"All 5 pond sensors for {species} are healthy and trusted ({tr.get('trust_score', 98)}% confidence). "
+                f"No stuck, drifting, or spiking faults are detected right now."
+            )
+
+        if any(w in q for w in ("oxygen", "o2", "air", "aerator", "breath", "ఆక్సిజన్", "ऑक्सीजन")):
+            do_lo = float((safe_ranges.get("do_mg_l") or [5.0, 9.5])[0])
+            status = "critically low" if do_v < do_lo else "safe"
+            action = "Turn ON all paddlewheel aerators immediately and pause feeding." if do_v < do_lo else "Standard aeration is sufficient."
+            return f"Dissolved oxygen in your {species} pond is {do_v:.1f} mg/L, which is {status} (target {_range_str('do_mg_l', 'mg/L')}). {action}"
+
+        if "ph" in q or "acid" in q or "alkal" in q:
+            bounds = safe_ranges.get("ph") or [7.4, 8.6]
+            out = ph_v < float(bounds[0]) or ph_v > float(bounds[1])
+            note = "Consider controlled agricultural lime buffering or water exchange." if out else "pH stability is healthy."
+            return f"Current pH is {ph_v:.2f} (calibrated range {_range_str('ph', '')}). {note}"
+
+        if any(w in q for w in ("temp", "hot", "heat", "cold", "warm", "ఉష్ణోగ్రత", "तापमान")):
+            return f"Water temperature is {temp_v:.1f}°C (target {_range_str('temp_c', '°C')}). Higher water temperatures lower oxygen holding capacity, so watch dissolved oxygen at {do_v:.1f} mg/L."
+
+        if any(w in q for w in ("salin", "salt", "tds", "fresh", "rain")):
+            return f"Salinity is {tds_v:.1f} ppt for {species} (calibrated range {_range_str('tds_ppt', 'ppt')})."
+
+        if any(w in q for w in ("turbid", "mud", "algae", "clear", "water")):
+            return f"Water turbidity is {turb_v:.1f} NTU (calibrated range {_range_str('turbidity_ntu', 'NTU')}). {top_action}"
+
+        if any(w in q for w in ("feed", "food", "eat", "ration", "మేత", "चारा")):
+            if risk == "CRITICAL" or do_v < float((safe_ranges.get("do_mg_l") or [5.0, 9.5])[0]):
+                return f"Do NOT feed right now: {species} pond risk is {risk} with dissolved oxygen at {do_v:.1f} mg/L. Wait until DO recovers above 5.0 mg/L."
+            if risk == "ELEVATED":
+                return f"Reduce feed ration by 25 to 30 percent right now while {an.get('pond_title', 'elevated stress')} stabilizes. Current DO is {do_v:.1f} mg/L."
+            return f"Water quality is {risk} (DO {do_v:.1f} mg/L, temp {temp_v:.1f}°C), so normal feeding schedule is safe for your {species}."
+
+        if any(w in q for w in ("doctor", "disease", "sick", "lesion", "fish")) and pond_doctor_latest:
+            diag = pond_doctor_latest.get("diagnosis_label") or pond_doctor_latest.get("primary_diagnosis") or "Healthy"
+            return f"Latest Pond Doctor visual check shows {diag} alongside live DO {do_v:.1f} mg/L and pH {ph_v:.1f}. {top_action}"
+
+        # General summary ("How is my pond right now?") with native regional opening when requested
+        if lang == "te":
+            st = "సురక్షితంగా మరియు ఆరోగ్యంగా ఉంది" if risk == "NORMAL" else f"హెచ్చరిక ({risk}) స్థితిలో ఉంది"
+            return (
+                f"మీ {species} చెరువు ప్రస్తుతం {st}. ఆక్సిజన్ {do_v:.1f} mg/L, ఉష్ణోగ్రత {temp_v:.1f}°C, "
+                f"pH {ph_v:.1f}, లవణీయత {tds_v:.1f} ppt గా ఉంది. సూచన: {top_action}"
+            )
+        if lang == "hi":
+            st = "स्वस्थ और सुरक्षित है" if risk == "NORMAL" else f"चेतावनी ({risk}) स्थिति में है"
+            return (
+                f"आपका {species} तालाब अभी {st}। घुलित ऑक्सीजन {do_v:.1f} mg/L, तापमान {temp_v:.1f}°C, "
+                f"और pH {ph_v:.1f} है। सलाह: {top_action}"
+            )
+        if lang == "ta":
+            st = "நல்ல நிலையில் உள்ளது" if risk == "NORMAL" else f"கவனம் தேவை ({risk})"
+            return (
+                f"உங்கள் {species} குளம் இப்போது {st}. ஆக்ஸிஜன் {do_v:.1f} mg/L, வெப்பநிலை {temp_v:.1f}°C, "
+                f"pH {ph_v:.1f} உள்ளது. பரிந்துரை: {top_action}"
+            )
+        if lang == "kn":
+            st = "ಸುರಕ್ಷಿತ ಮತ್ತು ಆರೋಗ್ಯಕರವಾಗಿದೆ" if risk == "NORMAL" else f"ಎಚ್ಚರಿಕೆ ({risk}) ಸ್ಥಿತಿಯಲ್ಲಿದೆ"
+            return (
+                f"ನಿಮ್ಮ {species} ಕೆರೆ ಈಗ {st}. ಆಮ್ಲಜನಕ {do_v:.1f} mg/L, ಉಷ್ಣಾಂಶ {temp_v:.1f}°C, "
+                f"pH {ph_v:.1f} ಇದೆ. ಸಲಹೆ: {top_action}"
+            )
+
+        verdict = "healthy and balanced" if risk == "NORMAL" else f"in {risk.lower()} condition ({an.get('pond_title', 'attention needed')})"
+        fault_note = f" Sensor notice: {r2.get('subtype')}." if fault_flag and r2.get("subtype") else ""
+        return (
+            f"Your {species} pond is currently {verdict}. "
+            f"Dissolved oxygen is {do_v:.1f} mg/L, temperature is {temp_v:.1f}°C, pH is {ph_v:.1f}, "
+            f"salinity is {tds_v:.1f} ppt, and turbidity is {turb_v:.0f} NTU.{fault_note} "
+            f"Recommended action: {top_action}"
+        )
+
+    def answer_pond_question(
+        self,
+        question: str,
+        state: dict[str, Any],
+        lang: str = "en",
+        pond_doctor_latest: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Answer any voice/text question about live pond telemetry via Google Gemini + deterministic fallback."""
+        clean_q = str(question or "").strip()
+        if not clean_q:
+            raise ValueError("Please ask a question about your pond.")
+        if len(clean_q) > 400:
+            clean_q = clean_q[:400].strip()
+
+        clean_lang = str(lang or "en").strip().lower()
+        bcp_map = {
+            "en": "en-IN",
+            "te": "te-IN",
+            "hi": "hi-IN",
+            "ta": "ta-IN",
+            "kn": "kn-IN",
+            "ml": "ml-IN",
+            "bn": "bn-IN",
+            "or": "or-IN",
+        }
+        if clean_lang not in bcp_map:
+            clean_lang = "en"
+        lang_names = {
+            "en": "English",
+            "te": "Telugu",
+            "hi": "Hindi",
+            "ta": "Tamil",
+            "kn": "Kannada",
+            "ml": "Malayalam",
+            "bn": "Bengali",
+            "or": "Odia",
+        }
+
+        latest = state.get("latest") or {}
+        soft = latest.get("soft_sensing") or {}
+        readings = soft.get("effective_readings") or latest.get("readings") or {}
+        an = latest.get("analysis") or {}
+        tr = latest.get("trust") or {}
+        r2 = state.get("r2_classifier") or {}
+        sp = state.get("species_profile") or {}
+        species_name = str(sp.get("species_name") or "Aquaculture Pond").split("(")[0].strip()
+
+        cfg = self.get_config(mask_key=False)
+        api_key = cfg["gemini_api_key_masked"] if cfg["has_api_key"] else ""
+        used_gemini = False
+        model_used = "local-aquaculture-engine"
+        answer = ""
+        spoken_answer = ""
+
+        if api_key:
+            prompt = (
+                "You are Google Gemini Pond Assistant inside the PONDPROOF AI Android & Web app.\n"
+                "The aquaculture farmer just spoke to you asking a question about their pond.\n"
+                f"User Question: {json.dumps(clean_q)}\n"
+                f"Reply Language: {lang_names[clean_lang]} ({clean_lang})\n"
+                f"Farmed Species: {species_name} (Safe Ranges: {json.dumps(sp.get('safe_ranges') or {})})\n"
+                f"Has Live Sensor Data: {bool(latest.get('has_live_data'))}\n"
+                f"Live Sensor Readings: {json.dumps(readings)}\n"
+                f"ML Risk Analysis: risk_level={an.get('risk_level', 'WAITING')}, title={an.get('pond_title', '')}, suggestions={json.dumps(an.get('suggestions', []))}\n"
+                f"R2 Sensor Trust & Faults: trust={tr.get('trust_status', 'UNKNOWN')}, classification={r2.get('classification', '')}, subtype={r2.get('subtype', '')}, reason={r2.get('reason', '')}\n"
+                f"Latest Pond Doctor Scan: {json.dumps(pond_doctor_latest or {})}\n\n"
+                "Answer directly like a helpful voice assistant in 2 to 3 crisp, natural sentences without markdown bullets or asterisks. "
+                "Analyze the exact live sensor numbers above to answer the user's question and state clearly what to do next.\n"
+                "Return ONLY JSON:\n"
+                "{\n"
+                '  "answer": "Clear display reply with numbers and action.",\n'
+                '  "spoken_answer": "Clean spoken version without emojis or markdown symbols."\n'
+                "}"
+            )
+            try:
+                raw, used_m = self._query_gemini_with_fallback(
+                    prompt, api_key, str(cfg.get("gemini_model") or DEFAULT_GEMINI_MODEL)
+                )
+                ans_txt = str(raw.get("answer") or "").strip()
+                spk_txt = str(raw.get("spoken_answer") or ans_txt).strip()
+                if ans_txt:
+                    answer = ans_txt
+                    spoken_answer = spk_txt
+                    used_gemini = True
+                    model_used = used_m
+            except Exception:
+                used_gemini = False
+
+        if not answer:
+            answer = self._build_local_assistant_reply(
+                clean_q, state, lang=clean_lang, pond_doctor_latest=pond_doctor_latest
+            )
+            spoken_answer = answer
+
+        return {
+            "question": clean_q,
+            "answer": answer,
+            "spoken_answer": spoken_answer,
+            "language": clean_lang,
+            "speech_lang": bcp_map[clean_lang],
+            "used_gemini": used_gemini,
+            "gemini_model": model_used,
+            "has_live_data": bool(latest.get("has_live_data") and readings),
+            "risk_level": str(an.get("risk_level") or "WAITING"),
+            "trust_status": str(tr.get("trust_status") or "WAITING"),
+            "species_name": species_name,
+            "readings": readings,
+            "suggestions": list(an.get("suggestions") or [])[:3],
+        }
+
     def calibrate_species(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Update farmed creature setting, call Gemini API when configured, and persist calibration."""
         current = self.get_config(mask_key=False)

@@ -13,10 +13,13 @@ import json
 import sqlite3
 import sys
 import threading
+import warnings
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
+
+warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel\.delayed.*", category=UserWarning)
 
 import joblib
 import numpy as np
@@ -196,6 +199,8 @@ class PondDoctorAnalyzer:
         if not model_path.exists() or not meta_path.exists():
             train_and_save()
         self.model = joblib.load(model_path)
+        if hasattr(self.model, "n_jobs"):
+            self.model.n_jobs = 1
         self.metadata = json.loads(meta_path.read_text(encoding="utf-8"))
 
     @contextmanager
