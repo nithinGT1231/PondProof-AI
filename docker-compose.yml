@@ -1,0 +1,21 @@
+services:
+  pondproof-ai:
+    build: .
+    container_name: pondproof-ai
+    ports:
+      - "${PONDPROOF_PORT:-8000}:8000"
+    environment:
+      - PONDPROOF_PORT=8000
+      - PONDPROOF_SENSOR_MODE=${PONDPROOF_SENSOR_MODE:-wireless}
+      - PONDPROOF_AUTH_SECRET=${PONDPROOF_AUTH_SECRET:-}
+      - PONDPROOF_DEVICE_KEY=${PONDPROOF_DEVICE_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-}
+      - WHATSAPP_ACCESS_TOKEN=${WHATSAPP_ACCESS_TOKEN:-}
+      - WHATSAPP_RECIPIENT=${WHATSAPP_RECIPIENT:-}
+      - CALLMEBOT_APIKEY=${CALLMEBOT_APIKEY:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 import tempfile
 import threading
 import time
+import warnings
 from pathlib import Path
 from unittest.mock import patch
+
+os.environ.setdefault("PYTHONWARNINGS", "ignore::UserWarning:sklearn.utils.parallel")
+warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel\.delayed.*", category=UserWarning)
 
 import httpx
 
@@ -139,6 +144,13 @@ def test_http_server_endpoints(engine: PondProofEngine | None = None) -> None:
 
                 state = client.get(f"{base}/api/state").json()
                 assert "latest" in state and "model_metadata" in state
+
+                # Authenticate as Admin for protected config/threshold endpoints
+                auth_res = client.post(
+                    f"{base}/api/auth/login",
+                    json={"username": "admin@pondproof.ai", "password": "admin123"},
+                )
+                assert auth_res.status_code == 200 and auth_res.json()["role"] == "admin"
 
                 tel = client.post(
                     f"{base}/api/telemetry",
@@ -335,7 +347,7 @@ def test_http_server_endpoints(engine: PondProofEngine | None = None) -> None:
 
 
 def test_gemini_species_calibration() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         tmp_db = Path(tmpdir) / "test_species.db"
         calibrator = SpeciesCalibrationManager(db_path=tmp_db)
         engine = PondProofEngine(calibrator=calibrator)
@@ -600,12 +612,14 @@ def test_r1_dual_pond_and_requirements_ui() -> None:
                 t.join(timeout=3.0)
 
             html = (ROOT_DIR / "frontend" / "index.html").read_text(encoding="utf-8")
-            assert 'data-nav="Requirements"' in html
-            assert 'id="view-requirements"' in html
-            assert 'id="reqPanel-R1"' in html
+            assert 'data-nav="Requirements"' not in html
+            assert 'id="view-requirements"' not in html
+            assert 'id="r2StatusBox"' not in html
+            assert 'id="reqPanel-R2"' in html
+            assert "bottom-card-water-wrap" in html
             del engine
             gc.collect()
-            print("R1 dual-pond & Requirements UI checks passed.")
+            print("R1 dual-pond API & R2 Analytics layout checks passed.")
 
 
 def test_r2_fault_vs_anomaly_and_do_prediction() -> None:
@@ -641,6 +655,10 @@ def test_r2_fault_vs_anomaly_and_do_prediction() -> None:
             assert ready.wait(timeout=5.0)
             try:
                 with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as client:
+                    assert client.post(
+                        "http://127.0.0.1:18768/api/auth/login",
+                        json={"username": "tech@pondproof.ai", "password": "tech123"},
+                    ).status_code == 200
                     for ev, expected_sub in [
                         ("stuck", "STUCK_SENSOR"),
                         ("drifting", "DRIFTING_SENSOR"),
@@ -773,6 +791,10 @@ def test_r3_guided_investigation_telugu_and_pdf() -> None:
             assert ready.wait(timeout=5.0)
             try:
                 with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as client:
+                    assert client.post(
+                        "http://127.0.0.1:18769/api/auth/login",
+                        json={"username": "tech@pondproof.ai", "password": "tech123"},
+                    ).status_code == 200
                     # 1) Live low-DO ESP32 reading triggers Low-DO recommendation
                     client.post(
                         "http://127.0.0.1:18769/api/telemetry",
@@ -867,6 +889,10 @@ def test_emergency_alarm_and_android_companion() -> None:
             assert ready.wait(timeout=5.0)
             try:
                 with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as client:
+                    assert client.post(
+                        "http://127.0.0.1:18770/api/auth/login",
+                        json={"username": "tech@pondproof.ai", "password": "tech123"},
+                    ).status_code == 200
                     s0 = client.get("http://127.0.0.1:18770/api/emergency/status").json()
                     assert s0["ok"] is True
                     assert s0["emergency_active"] is False
@@ -950,6 +976,18 @@ def test_emergency_alarm_and_android_companion() -> None:
                         json={"username": "tech@pondproof.ai", "password": "tech123"},
                     ).json()
                     assert t_login["ok"] is True and t_login["role"] == "technician"
+
+                    # 4) Gemini + Google Voice Pond Assistant Q&A HTTP endpoint
+                    ask_res = client.post(
+                        "http://127.0.0.1:18770/api/assistant/ask",
+                        json={"question": "How is my pond right now?", "lang": "en"},
+                    ).json()
+                    assert ask_res["ok"] is True and ask_res["readings"]["do_mg_l"] == 3.1
+                    assert "3.1" in ask_res["answer"] or "oxygen" in ask_res["answer"].lower()
+                    assert client.post(
+                        "http://127.0.0.1:18770/api/assistant/ask",
+                        json={"question": "", "lang": "en"},
+                    ).status_code == 400
             finally:
                 holder["loop"].call_soon_threadsafe(holder["loop"].stop)
                 t.join(timeout=3.0)
@@ -959,6 +997,10 @@ def test_emergency_alarm_and_android_companion() -> None:
             assert 'id="pondLoginForm"' in html
             assert 'id="loginPresetFarmer"' in html
             assert 'id="loginPresetTech"' in html
+            assert 'id="loginPresetAdmin"' not in html
+            assert 'pp-lang-login' not in html
+            assert 'id="view-r4-security"' in html
+            assert 'id="view-ar-lens"' not in html
             assert "sign-up-container" not in html
             assert 'id="emergencyTakeoverOverlay"' in html
             assert 'id="emAckBtn"' in html
@@ -967,11 +1009,17 @@ def test_emergency_alarm_and_android_companion() -> None:
             assert "window.setPondRole = setPondRole" in js
             assert "android-embed" in js
             assert "allowedMobileViews" in js
+            assert "loadR4AuditLogs" in js
             css = (ROOT_DIR / "frontend" / "styles.css").read_text(encoding="utf-8")
-            assert "body.android-embed #view-requirements" in css
+            assert 'body[data-pond-role="farmer"] .role-tech-only' in css
+            assert "body.android-embed .hero-top-bar" in css
+            assert "body.android-embed .sidebar" in css
+            assert "body.android-embed #view-r4-security" in css
             nav_menu = (ROOT_DIR / "android_app" / "app" / "src" / "main" / "res" / "menu" / "bottom_nav_menu.xml").read_text(encoding="utf-8")
-            assert "nav_dashboard" in nav_menu and "nav_analytics" in nav_menu and "nav_doctor" in nav_menu and "nav_alerts" in nav_menu
+            assert "nav_dashboard" in nav_menu and "nav_analytics" in nav_menu and "nav_recommendations" in nav_menu and "nav_doctor" in nav_menu and "nav_alerts" in nav_menu
             assert "R1/R2" not in nav_menu
+            activity_xml = (ROOT_DIR / "android_app/app/src/main/res/layout/activity_main.xml").read_text(encoding="utf-8")
+            assert "menuDrawerBtn" not in activity_xml
             for rel in (
                 "android_app/app/src/main/AndroidManifest.xml",
                 "android_app/app/src/main/res/layout/activity_main.xml",
@@ -980,14 +1028,219 @@ def test_emergency_alarm_and_android_companion() -> None:
                 "android_app/app/src/main/res/menu/bottom_nav_menu.xml",
                 "android_app/app/src/main/res/drawable/bg_app_header.xml",
                 "android_app/app/src/main/res/drawable/ic_tab_doctor.xml",
+                "android_app/app/src/main/res/drawable/ic_tab_ai.xml",
                 "android_app/app/src/main/java/com/pondproof/companion/MainActivity.kt",
                 "android_app/app/src/main/java/com/pondproof/companion/PondGuardService.kt",
                 "android_app/app/src/main/java/com/pondproof/companion/EmergencyAlertActivity.kt",
             ):
                 assert (ROOT_DIR / rel).exists(), f"Missing {rel}"
+
+            # Check Google Assistant + Gemini Voice Q&A files & web integration
+            for rel_assistant in (
+                "android_app/app/src/main/res/xml/shortcuts.xml",
+                "android_app/app/src/main/res/layout/dialog_pond_assistant.xml",
+                "android_app/app/src/main/res/drawable/ic_mic_assistant.xml",
+                "android_app/app/src/main/res/drawable/bg_assistant_fab.xml",
+            ):
+                assert (ROOT_DIR / rel_assistant).exists(), f"Missing {rel_assistant}"
+            manifest_txt = (ROOT_DIR / "android_app/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+            assert 'android:scheme="pondproof"' in manifest_txt and 'android.app.shortcuts' in manifest_txt
+            main_kt = (ROOT_DIR / "android_app/app/src/main/java/com/pondproof/companion/MainActivity.kt").read_text(encoding="utf-8")
+            assert "RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in main_kt and "/api/assistant/ask" in main_kt and "TextToSpeech" in main_kt
+            assert "mediaPlaybackRequiresUserGesture = false" in main_kt and "onShowFileChooser" in main_kt and "PondAndroidBridge" in main_kt
+            guard_kt = (ROOT_DIR / "android_app/app/src/main/java/com/pondproof/companion/PondGuardService.kt").read_text(encoding="utf-8")
+            assert "CHANNEL_WARNING_ID" in guard_kt and "WARN_NOTIF_ID" in guard_kt and "ACTION_EMERGENCY_ALERT" in guard_kt and "ACTION_EMERGENCY_DISMISSED" in guard_kt
+            em_status = engine.get_emergency_status()
+            assert "status_summary" in em_status and "pond_status_label" in em_status and "recommended_action" in em_status
+            assert 'id="aquaAuthTransition"' in html
+            assert 'id="loginBgVideo"' in html and 'assets/login-pond-bg.mp4' in html
+            assert (ROOT_DIR / "frontend" / "assets" / "login-pond-bg.mp4").exists()
+            assert 'id="pondAssistantBox"' not in html
+            # Test answer_pond_question live analysis + Telugu reply
+            ans_en = engine.calibrator.answer_pond_question("How is my pond right now?", engine.get_state(), lang="en")
+            assert ans_en["answer"] and ans_en["speech_lang"] == "en-IN"
+            ans_te = engine.calibrator.answer_pond_question("How is my pond right now?", engine.get_state(), lang="te")
+            assert ans_te["speech_lang"] == "te-IN" and ans_te["spoken_answer"]
             del engine
             gc.collect()
             print("Emergency alarm sync & Android companion checks passed.")
+
+
+def test_r4_rbac_validation_ratelimit_audit() -> None:
+    import gc
+    import sqlite3
+    import backend.pondproof_engine as pe_mod
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
+        tmp_db = Path(tmpdir) / "r4_sec_test.db"
+        with patch.object(pe_mod, "DB_PATH", tmp_db):
+            engine = PondProofEngine(
+                calibrator=SpeciesCalibrationManager(db_path=tmp_db)
+            )
+            app = make_app(engine=engine)
+            if hasattr(asyncio, "WindowsSelectorEventLoopPolicy"):
+                asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+            ready = threading.Event()
+            holder: dict[str, object] = {}
+
+            def _run_r4_loop() -> None:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                srv = app.listen(18771, address="127.0.0.1")
+                holder["loop"] = loop
+                ready.set()
+                loop.run_forever()
+                srv.stop()
+                loop.close()
+
+            t = threading.Thread(target=_run_r4_loop, daemon=True)
+            t.start()
+            assert ready.wait(timeout=5.0)
+            base = "http://127.0.0.1:18771"
+            try:
+                # 1) Unauthenticated protected endpoints -> 401
+                with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as anon:
+                    assert anon.get(f"{base}/api/r4/audit-log").status_code == 401
+                    assert anon.post(f"{base}/api/thresholds", json={"thresholds": {"do_min": 5.0}}).status_code == 401
+                    assert anon.post(f"{base}/api/manual-controls", json={"aerator_running": True}).status_code == 401
+
+                # 2) Farmer role -> allowed R3 log & emergency ack, 403 on Tech & Admin actions
+                with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as farmer_cli:
+                    fl = farmer_cli.post(
+                        f"{base}/api/auth/login",
+                        json={"username": "farmer@pondproof.ai", "password": "farmer123"},
+                    )
+                    assert fl.status_code == 200 and fl.json()["role"] == "farmer"
+                    assert farmer_cli.post(f"{base}/api/requirements/r2/inject", json={"event_type": "stuck"}).status_code == 403
+                    assert farmer_cli.post(f"{base}/api/manual-controls", json={"aerator_running": False}).status_code == 403
+                    assert farmer_cli.post(f"{base}/api/thresholds", json={"thresholds": {"do_min": 5.0}}).status_code == 403
+                    assert farmer_cli.get(f"{base}/api/r4/audit-log").status_code == 403
+                    assert farmer_cli.post(f"{base}/api/emergency/ack", json={}).status_code == 200
+
+                # 3) Technician role -> allowed R2 inject & controls, 403 on Admin actions
+                with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as tech_cli:
+                    tl = tech_cli.post(
+                        f"{base}/api/auth/login",
+                        json={"username": "tech@pondproof.ai", "password": "tech123"},
+                    )
+                    assert tl.status_code == 200 and tl.json()["role"] == "technician"
+                    assert tech_cli.post(f"{base}/api/requirements/r2/inject", json={"event_type": "stuck"}).status_code == 200
+                    assert tech_cli.post(f"{base}/api/manual-controls", json={"aerator_running": True}).status_code == 200
+                    assert tech_cli.post(f"{base}/api/thresholds", json={"thresholds": {"do_min": 5.0}}).status_code == 403
+                    assert tech_cli.get(f"{base}/api/r4/audit-log").status_code == 403
+
+                # 4) Admin role -> allowed thresholds & audit-log, + Input validation + Rate limit 429
+                with httpx.Client(timeout=10.0, headers={"Connection": "close"}) as admin_cli:
+                    al = admin_cli.post(
+                        f"{base}/api/auth/login",
+                        json={"username": "admin@pondproof.ai", "password": "admin123"},
+                    )
+                    assert al.status_code == 200 and al.json()["role"] == "admin"
+                    assert "password" not in al.text.lower()
+                    assert admin_cli.post(f"{base}/api/thresholds", json={"thresholds": {"do_min": 5.2}}).status_code == 200
+
+                    # Input validation returns 400 cleanly
+                    assert admin_cli.post(f"{base}/api/telemetry", json={"do_mg_l": "bad_value"}).status_code == 400
+                    assert admin_cli.post(f"{base}/api/telemetry", json={"do_mg_l": 999.0}).status_code == 400
+                    assert admin_cli.post(f"{base}/api/thresholds", json={"thresholds": {"do_min": -5}}).status_code == 400
+
+                    # Trigger sliding-window rate limiter -> 429
+                    statuses = [
+                        admin_cli.post(f"{base}/api/r4/rate-limit-probe", json={}).status_code
+                        for _ in range(8)
+                    ]
+                    assert statuses[:6] == [200] * 6
+                    assert 429 in statuses[6:], f"Expected 429 in {statuses}"
+
+                    # Admin audit log contains logins, 403 denials, 429 throttling, threshold update
+                    audit = admin_cli.get(f"{base}/api/r4/audit-log?limit=50").json()
+                    assert audit["ok"] is True
+                    actions = {entry["action"] for entry in audit["logs"]}
+                    assert "LOGIN_SUCCESS" in actions
+                    assert "RBAC_DENIED_403" in actions
+                    assert "RATE_LIMIT_429" in actions
+                    assert "THRESHOLDS_UPDATED" in actions
+                    assert "farmer123" not in str(audit) and "admin123" not in str(audit)
+            finally:
+                holder["loop"].call_soon_threadsafe(holder["loop"].stop)
+                t.join(timeout=3.0)
+
+            # 5) Verify salted PBKDF2 hashes in SQLite users table (no plaintext passwords)
+            conn = sqlite3.connect(tmp_db)
+            rows = conn.execute("SELECT username, role, password_hash FROM users").fetchall()
+            conn.close()
+            assert {r[1] for r in rows} == {"farmer", "technician", "admin"}
+            for _, _, ph in rows:
+                assert ph.startswith("pbkdf2_sha256$")
+                assert len(ph.split("$")) == 4
+                assert "farmer123" not in ph and "tech123" not in ph and "admin123" not in ph
+            del engine
+            gc.collect()
+            print("R4 RBAC (403), validation (400), rate limit (429), password hashing & audit log checks passed.")
+
+
+def test_r5_i18n_voice_onboarding_mobile_and_a11y() -> None:
+    html = (ROOT_DIR / "frontend" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT_DIR / "frontend" / "styles.css").read_text(encoding="utf-8")
+    i18n_js = (ROOT_DIR / "frontend" / "i18n_r5.js").read_text(encoding="utf-8")
+
+    # 1) Language switch + EN/Telugu/Hindi dictionaries + TTS
+    assert 'id="globalLangBar"' in html
+    assert 'data-global-lang="en"' in html
+    assert 'data-global-lang="te"' in html
+    assert 'data-global-lang="hi"' in html
+    assert 'data-global-lang="ta"' in html
+    assert 'data-global-lang="kn"' in html
+    assert 'data-global-lang="ml"' in html
+    assert 'data-global-lang="bn"' in html
+    assert 'i18n_r5.js' in html
+    for token in ("te-IN", "hi-IN", "ta-IN", "kn-IN", "ml-IN", "bn-IN", "en-IN", "/api/voice-tts", "speechSynthesis", "TRANSLATIONS", "ONBOARDING_STEPS"):
+        assert token in i18n_js, f"Missing {token} in i18n_r5.js"
+    assert "డాష్‌బోర్డ్" in i18n_js and "डैशबोर्ड" in i18n_js
+    assert "டாஷ்போர்டு" in i18n_js and "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್" in i18n_js
+    mobile_html = (ROOT_DIR / "frontend" / "mobile.html").read_text(encoding="utf-8")
+    assert 'value="kn"' in mobile_html and 'value="ml"' in mobile_html and '/api/voice-tts' in mobile_html
+
+    # 2) Voice output & Alert reader controls
+    assert 'id="speakAdvisoryBtn"' in html
+    assert 'id="speakLatestAlertBtn"' in html
+    assert 'id="r5AutoSpeakToggle"' in html
+    assert 'id="r5SpeechCaption"' in html
+
+    # 3) Onboarding <= 5 steps + Replay button
+    assert 'id="r5OnboardingModal"' in html
+    assert 'id="replayOnboardingBtn"' in html
+    assert 'id="r5OnboardSpeakBtn"' in html
+    assert "STEP 4 OF 4" in i18n_js and "STEP 6" not in i18n_js
+
+    # 4) Accessibility landmarks & 360px responsive zero-overflow rules
+    assert 'name="description"' in html
+    assert 'class="skip-to-content"' in html
+    assert 'id="mainContent"' in html
+    assert 'aria-label="User ID or Email"' in html
+    assert "overflow-x: hidden;" in css
+    assert ":focus-visible" in css
+    assert "@media (max-width: 480px)" in css
+
+    # Verify all <img> tags in index.html carry an alt attribute
+    import re
+    for img_tag in re.findall(r"<img\b[^>]*>", html):
+        assert "alt=" in img_tag, f"Missing alt attribute on {img_tag}"
+
+    # 5) Multilingual backend voice script endpoints + Neural/Google TTS synthesis check
+    from backend.frontier_features import build_voice_advisory, prepare_tts_text, synthesize_crisp_tts_audio
+    for lcode, bcp in [("te", "te-IN"), ("hi", "hi-IN"), ("ta", "ta-IN"), ("kn", "kn-IN"), ("ml", "ml-IN"), ("bn", "bn-IN")]:
+        v = build_voice_advisory({"latest": {"has_live_data": False}}, lang=lcode)
+        assert v["speech_lang"] == bcp and v["script"]
+    assert "milligrams per liter" in prepare_tts_text("DO is 6.2 mg/L", "en")
+    with patch("backend.frontier_features._synthesize_gtts_sync", return_value=b"ID3_MOCK_GTTS_AUDIO"):
+        audio, eng_used = synthesize_crisp_tts_audio("Pond is healthy. DO is 6.2 mg/L", lang="kn", engine_pref="auto")
+        assert audio == b"ID3_MOCK_GTTS_AUDIO" and eng_used == "google-tts"
+    with patch("backend.frontier_features._synthesize_gtts_sync", side_effect=RuntimeError("offline")), \
+         patch("backend.frontier_features._synthesize_edge_tts_sync", return_value=b"ID3_MOCK_EDGE_AUDIO"):
+        audio2, eng_used2 = synthesize_crisp_tts_audio("Fresh neural check. DO is 6.2 mg/L", lang="ta", engine_pref="auto")
+        assert audio2 == b"ID3_MOCK_EDGE_AUDIO" and eng_used2 == "neural-hd"
+    print("R5 Multilingual (EN/TE/HI/TA/KN/ML/BN) i18n, HD TTS, 360px layout, accessibility & onboarding checks passed.")
 
 
 if __name__ == "__main__":
@@ -998,3 +1251,5 @@ if __name__ == "__main__":
     test_r2_fault_vs_anomaly_and_do_prediction()
     test_r3_guided_investigation_telugu_and_pdf()
     test_emergency_alarm_and_android_companion()
+    test_r4_rbac_validation_ratelimit_audit()
+    test_r5_i18n_voice_onboarding_mobile_and_a11y()
