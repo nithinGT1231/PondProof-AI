@@ -9,9 +9,13 @@
         android:icon="@drawable/ic_tab_checklist"
         android:title="Analytics" />
     <item
+        android:id="@+id/nav_recommendations"
+        android:icon="@drawable/ic_tab_ai"
+        android:title="AI Advice" />
+    <item
         android:id="@+id/nav_doctor"
         android:icon="@drawable/ic_tab_doctor"
-        android:title="Pond Doctor" />
+        android:title="Doctor" />
     <item
         android:id="@+id/nav_alerts"
         android:icon="@drawable/ic_tab_alerts"

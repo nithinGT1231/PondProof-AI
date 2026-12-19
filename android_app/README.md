@@ -1,25 +1,21 @@
-# PondProof AI — Lightweight Android Companion App
+# PondProof AI — Android App (Farmer Edition)
 
-A sleek, lightweight Kotlin Android application connected in real time to your **PondProof AI Laptop Server** (`http://<laptop-ip>:8000`).
+A sleek Kotlin Android application connected in real time to your **PondProof AI Laptop Server** (`http://<laptop-ip>:8000`), delivering **full Farmer-role feature parity** plus live lock-screen emergency alerts and Gemini voice assistant.
 
-## Lightweight App Views (No R1/R2 Clutter)
-While your full **Website (Laptop & Mobile Browser)** retains all features including R1 & R2, the **Android Mobile App** keeps only the 4 essential field tabs:
-1. **Dashboard** — Live water quality cards, status banner & telemetry trends.
-2. **Analytics** — Sensor arc gauges, recovery checklist, `+30m` follow-up & Weekly PDF export.
-3. **Pond Doctor** — Instant fish/shrimp & water health visual diagnosis.
-4. **Alerts** — Live emergency & incident log.
-
-## Predefined Login & Dual Roles
-- Predefined accounts only (no Sign Up screen):
-  - **Farmer**: `farmer@pondproof.ai` / `farmer123`
-  - **Technician**: `tech@pondproof.ai` / `tech123`
-- Top branded header lets you switch roles (`Farmer | Tech`) or open **Server Settings (`⚙`)** to configure your laptop IP and test the siren.
+## Included Farmer Views & Features
+1. **Login Page & Smooth Underwater Transitions** — Predefined Farmer account (`farmer@pondproof.ai` / `farmer123`) with the looping 1080p pond video backdrop and 3D underwater transition animations.
+2. **Dashboard** — Live 5-probe telemetry cards, telemetry trends chart, AI suggestions, recent alerts, and quick stats.
+3. **Analytics** — All 5 sensor meters, statistical breakdown table, and **Live DO & Crash Predictor (1–2h Ahead)** (without Technician diagnostics/benchmarks/classified alerts).
+4. **AI Recommendations** — Live pond optimization & actionable guidance.
+5. **Pond Doctor** — Fish/shrimp & water health visual diagnosis with native Android image picker support.
+6. **Alerts** — Live warning/critical alert feed.
+7. **Settings (via Top-Left Menu ☰)** — Language selection, HD Voice output, Guide, Emergency Siren controls, and **Smart Pond Automations**.
+8. **Profile & Logout (via Top-Left Menu ☰)** — Farmer account & hardware overview plus smooth animated sign-out.
 
 ## 24/7 Lock-Screen Blinking Siren (`PondGuardService` + `EmergencyAlertActivity`)
 - Polls `GET /api/emergency/status` every `2.5s` in the background.
 - Wakes locked screens via `FullScreenIntent` + `setTurnScreenOn(true)`, flashes **Crimson Red ↔ White** every `380ms`, loops **Alarm** audio (`USAGE_ALARM`), and runs continuous SOS vibration until acknowledged.
 
-## Build `.apk` in Android Studio
-1. Open `android_app/` in **Android Studio** (JDK 17 + Android SDK 34).
-2. Click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-3. Install `app/build/outputs/apk/debug/app-debug.apk` on your phones, connect to the same Wi-Fi/hotspot as your laptop (`python backend/server.py`), and enter `http://<laptop-ip>:8000` in Settings (`⚙`).
+## Build `.apk` in Android Studio or Gradle
+1. Open `android_app/` in **Android Studio** (JDK 17 + Android SDK 36/37), or run `gradle assembleDebug` inside `android_app/`.
+2. Install `app/build/outputs/apk/debug/app-debug.apk` (also copied to root `PondProof-AI.apk`) on your Android phone, connect to the same Wi-Fi/hotspot as your laptop (`python backend/server.py`), and set `http://<laptop-ip>:8000` in Settings (`⚙`).

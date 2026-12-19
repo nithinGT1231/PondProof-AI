@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="ask_pond_status"
+        android:enabled="true"
+        android:icon="@drawable/ic_mic_assistant"
+        android:shortcutShortLabel="@string/shortcut_ask_short"
+        android:shortcutLongLabel="@string/shortcut_ask_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pondproof://ask?q=How%20is%20my%20pond%20right%20now%3F"
+            android:targetClass="com.pondproof.companion.MainActivity"
+            android:targetPackage="com.pondproof.companion" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <capability android:name="actions.intent.GET_THING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.pondproof.companion.MainActivity"
+            android:targetPackage="com.pondproof.companion">
+            <url-template android:value="pondproof://ask?q={thingName}" />
+            <parameter
+                android:name="thing.name"
+                android:key="thingName" />
+        </intent>
+    </capability>
+
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.pondproof.companion.MainActivity"
+            android:targetPackage="com.pondproof.companion">
+            <url-template android:value="pondproof://ask?q={feature}" />
+            <parameter
+                android:name="feature"
+                android:key="feature" />
+        </intent>
+    </capability>
+</shortcuts>

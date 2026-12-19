@@ -1,18 +1,21 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+}
+
+System.getenv("PP_BUILD_DIR")?.takeIf { it.isNotBlank() }?.let {
+    layout.buildDirectory.set(file(it))
 }
 
 android {
     namespace = "com.pondproof.companion"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.pondproof.companion"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 6
+        versionName = "1.5"
     }
 
     buildTypes {
@@ -28,9 +31,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
 }
 

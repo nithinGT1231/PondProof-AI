@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F4F6F0"
@@ -8,6 +9,7 @@
 
     <!-- Sleek Branded Top App Bar -->
     <LinearLayout
+        android:id="@+id/appHeaderBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_app_header"
@@ -18,70 +20,54 @@
         android:paddingVertical="10dp">
 
         <ImageView
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_pond_alert" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="PONDPROOF AI"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/guardStatusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Connecting to Laptop..."
                 android:textColor="#A7F3D0"
-                android:textSize="11sp" />
+                android:textSize="10.5sp" />
         </LinearLayout>
 
-        <!-- Role Segmented Pill: Farmer vs Technician -->
-        <LinearLayout
+        <!-- Farmer App Badge (Matches Web Farmer Role) -->
+        <TextView
+            android:id="@+id/roleFarmerBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#1AFFFFFF"
-            android:orientation="horizontal"
-            android:padding="3dp">
-
-            <TextView
-                android:id="@+id/roleFarmerBtn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_role_pill_active"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Farmer"
-                android:textColor="#065F46"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/roleTechBtn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="Tech"
-                android:textColor="#E2E8F0"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:background="@drawable/bg_role_pill_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="5dp"
+            android:text="Farmer"
+            android:textColor="#065F46"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
 
         <!-- Server Connection & Test Alarm Settings Gear -->
         <ImageButton
@@ -95,20 +81,60 @@
             android:src="@drawable/ic_settings" />
     </LinearLayout>
 
-    <!-- Live PondProof Web Dashboard (Real-Time Synced from Laptop Server) -->
-    <WebView
-        android:id="@+id/pondWebView"
+    <!-- Live PondProof Web Dashboard (Real-Time Synced from Laptop Server) + Google Voice Assistant FAB -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
 
-    <!-- Sleek Native Bottom Tab Navigation -->
+        <WebView
+            android:id="@+id/pondWebView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:id="@+id/askAssistantFab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_assistant_fab"
+            android:clickable="true"
+            android:contentDescription="Ask Google Gemini Pond Assistant"
+            android:elevation="8dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="Voice Assistant"
+                android:src="@drawable/ic_mic_assistant" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Ask Pond AI"
+                android:textColor="#FFFFFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Sleek Native 5-Tab Bottom Navigation (Hidden on Login Page) -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#FFFFFF"
         android:elevation="10dp"
+        android:visibility="gone"
         app:itemIconTint="#0D9488"
         app:itemTextColor="#064E3B"
         app:labelVisibilityMode="labeled"

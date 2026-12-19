@@ -19,10 +19,13 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.WindowManager
+import android.webkit.CookieManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -136,6 +139,13 @@ class EmergencyAlertActivity : AppCompatActivity() {
         setContentView(R.layout.activity_emergency_alert)
 
         rootLayout = findViewById(R.id.emergencyRoot)
+        val density = resources.displayMetrics.density
+        val pad = (20 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom)
+            insets
+        }
         cardLayout = findViewById(R.id.emergencyCard)
         timerText = findViewById(R.id.emergencyTimerText)
         titleText = findViewById(R.id.emergencyTitle)
@@ -262,6 +272,12 @@ class EmergencyAlertActivity : AppCompatActivity() {
 
     private fun acknowledgeAndOpenDashboard(targetView: String) {
         stopAlertsLocally()
+        sendBroadcast(Intent(PondGuardService.ACTION_EMERGENCY_DISMISSED).apply {
+            setPackage(packageName)
+            putExtra(EXTRA_INCIDENT_ID, incidentId)
+        })
+        acknowledgeBtn.isEnabled = false
+        openR3ChecklistBtn.isEnabled = false
         val ackUrl = "$serverUrl/api/emergency/ack"
         val bodyJson = JSONObject().put("incident_id", incidentId).toString()
         ioExecutor.execute {
@@ -269,25 +285,31 @@ class EmergencyAlertActivity : AppCompatActivity() {
                 val conn = (URL(ackUrl).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     setRequestProperty("Content-Type", "application/json")
-                    connectTimeout = 2500
-                    readTimeout = 2500
+                    val cookie = try { CookieManager.getInstance().getCookie(serverUrl) } catch (_: Exception) { null }
+                    if (!cookie.isNullOrBlank()) {
+                        setRequestProperty("Cookie", cookie)
+                    }
+                    connectTimeout = 1500
+                    readTimeout = 1500
                     doOutput = true
                 }
                 conn.outputStream.use { it.write(bodyJson.toByteArray(Charsets.UTF_8)) }
                 conn.responseCode
                 conn.disconnect()
             } catch (_: Exception) {
-                // Continue opening app even if offline
+                // Local dismissed broadcast already muted PondGuardService for this incident
+            }
+            runOnUiThread {
+                startActivity(
+                    Intent(this, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        putExtra(MainActivity.EXTRA_OPEN_VIEW, targetView)
+                        putExtra(MainActivity.EXTRA_FROM_EMERGENCY, true)
+                    }
+                )
+                finish()
             }
         }
-        startActivity(
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(MainActivity.EXTRA_OPEN_VIEW, targetView)
-                putExtra(MainActivity.EXTRA_FROM_EMERGENCY, true)
-            }
-        )
-        finish()
     }
 
     private fun closeWithoutAckPost() {

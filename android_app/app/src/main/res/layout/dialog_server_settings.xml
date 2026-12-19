@@ -19,7 +19,7 @@
         android:layout_height="46dp"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_emergency_chip"
-        android:hint="http://192.168.1.100:8000"
+        android:hint="http://192.168.1.6:8000"
         android:importantForAutofill="no"
         android:inputType="textUri"
         android:paddingHorizontal="12dp"
@@ -45,5 +45,37 @@
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
         android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/dialogOpenSettingsBtn"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="#0D9488"
+            android:text="Language &amp; Auto"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/dialogSignOutBtn"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:backgroundTint="#475569"
+            android:text="Sign Out"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>
