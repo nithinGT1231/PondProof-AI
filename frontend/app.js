@@ -22,6 +22,11 @@ const farmerBtn = document.getElementById('farmerDropdownBtn');
 const farmerMenu = document.getElementById('farmerMenu');
 
 function toggleDrawer(open) {
+  if (document.body.classList.contains('android-embed')) {
+    if (sidebar) sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('show');
+    return;
+  }
   if (sidebar) sidebar.classList.toggle('open', open);
   if (backdrop) backdrop.classList.toggle('show', open);
 }
@@ -31,8 +36,22 @@ if (backdrop) backdrop.addEventListener('click', () => toggleDrawer(false));
 
 function switchView(viewName) {
   let normalized = String(viewName || '').trim().toLowerCase();
+  if (normalized === 'requirements') {
+    normalized = 'analytics';
+  }
+  if (activePondRole === 'farmer' && normalized === 'r4-security') {
+    normalized = 'dashboard';
+  }
   if (document.body.classList.contains('android-embed')) {
-    const allowedMobileViews = new Set(['dashboard', 'analytics', 'pond-doctor', 'alerts']);
+    const allowedMobileViews = new Set([
+      'dashboard',
+      'analytics',
+      'recommendations',
+      'pond-doctor',
+      'alerts',
+      'settings',
+      'profile',
+    ]);
     if (!allowedMobileViews.has(normalized)) {
       normalized = 'dashboard';
     }
@@ -44,8 +63,20 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-item-btn[data-nav]').forEach(btn => {
     btn.classList.toggle('active', String(btn.dataset.nav || '').trim().toLowerCase() === normalized);
   });
+  try {
+    if (window.PondAndroidBridge && window.PondAndroidBridge.onViewChanged) {
+      window.PondAndroidBridge.onViewChanged(normalized);
+    }
+  } catch {
+    // Ignore non-Android browser context
+  }
   if (normalized === 'analytics') {
-    requestAnimationFrame(() => animateAllGauges());
+    requestAnimationFrame(() => {
+      animateAllGauges();
+      if (typeof r2DoChartInstance !== 'undefined' && r2DoChartInstance && typeof r2DoChartInstance.resize === 'function') {
+        r2DoChartInstance.resize();
+      }
+    });
     if (typeof runDigitalTwinSimulation === 'function') {
       runDigitalTwinSimulation();
     }
@@ -64,7 +95,11 @@ document.querySelectorAll('.nav-item-btn[data-nav]').forEach(btn => {
 let activePondRole = 'farmer';
 
 function setPondRole(role) {
-  const normalized = String(role || 'farmer').trim().toLowerCase() === 'technician' ? 'technician' : 'farmer';
+  const raw = String(role || 'farmer').trim().toLowerCase();
+  let normalized = raw === 'admin' ? 'admin' : (raw === 'technician' ? 'technician' : 'farmer');
+  if (document.body.classList.contains('android-embed')) {
+    normalized = 'farmer';
+  }
   activePondRole = normalized;
   document.body.dataset.pondRole = normalized;
   try {
@@ -75,24 +110,42 @@ function setPondRole(role) {
   const titleEl = document.querySelector('.welcome-title');
   const subEl = document.querySelector('.welcome-subtitle');
   const labelEl = document.getElementById('activePondLabel');
-  if (normalized === 'technician') {
+  if (normalized === 'admin') {
+    if (titleEl) titleEl.textContent = 'Farm Admin Security Console';
+    if (subEl) subEl.textContent = 'Full farm thresholds, RBAC governance & critical action audit log';
+    if (labelEl) labelEl.textContent = 'Admin';
+  } else if (normalized === 'technician') {
     if (titleEl) titleEl.textContent = 'Technician Field Console';
     if (subEl) subEl.textContent = 'Sensor trust (R2), calibration diagnostics & R3 recovery actions';
     if (labelEl) labelEl.textContent = 'Technician';
   } else {
     if (titleEl) titleEl.textContent = 'Welcome, Farmer!';
-    if (subEl) subEl.textContent = 'Live pond activity, safety status & quick R3 actions';
+    if (subEl) subEl.textContent = 'Live pond monitoring, dissolved oxygen alerts & smart controls';
     if (labelEl) labelEl.textContent = 'Farmer';
+    if (document.getElementById('view-r4-security')?.classList.contains('active')) {
+      switchView('dashboard');
+    }
   }
+  if (typeof renderR4SecurityView === 'function' && lastBackendState) {
+    renderR4SecurityView(lastBackendState);
+  }
+  requestAnimationFrame(() => {
+    if (typeof r2DoChartInstance !== 'undefined' && r2DoChartInstance && typeof r2DoChartInstance.resize === 'function') {
+      r2DoChartInstance.resize();
+    }
+  });
 }
 
 window.switchView = switchView;
 window.setPondRole = setPondRole;
+window.toggleDrawer = toggleDrawer;
 
 (function initEmbedAndQueryParams() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('embed') === 'android') {
     document.body.classList.add('android-embed');
+    const loginEmailEl = document.getElementById('loginEmailInput');
+    if (loginEmailEl) loginEmailEl.placeholder = 'Farmer Email (farmer@pondproof.ai)';
   }
   const roleParam = params.get('role');
   if (roleParam) {
@@ -142,13 +195,40 @@ document.getElementById('dropdownLogoutBtn').addEventListener('click', () => {
 });
 document.getElementById('cancelLogoutBtn').addEventListener('click', closeLogoutModal);
 logoutModalEl.addEventListener('click', (e) => { if (e.target === logoutModalEl) closeLogoutModal(); });
-document.getElementById('confirmLogoutBtn').addEventListener('click', () => {
+function playAquaAuthTransition(mode, subtitle) {
+  const overlay = document.getElementById('aquaAuthTransition');
+  const titleEl = document.getElementById('aquaTransTitle');
+  const subEl = document.getElementById('aquaTransSub');
+  if (!overlay) return Promise.resolve();
+  if (titleEl) {
+    titleEl.textContent = mode === 'logout'
+      ? 'Safely Leaving PondProof AI'
+      : 'Connecting to PondProof AI';
+  }
+  if (subEl && subtitle) {
+    subEl.textContent = subtitle;
+  }
+  overlay.classList.remove('is-active');
+  void overlay.offsetWidth;
+  overlay.classList.add('is-active');
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      overlay.classList.remove('is-active');
+      setTimeout(resolve, 360);
+    }, 950);
+  });
+}
+
+document.getElementById('confirmLogoutBtn').addEventListener('click', async () => {
   closeLogoutModal();
+  const anim = playAquaAuthTransition('logout', 'Pond Guard telemetry standing by…');
   try {
+    await fetch('/api/auth/logout', { method: 'POST' });
     localStorage.removeItem('pondproof_auth_session');
   } catch {
     // Ignore
   }
+  await anim;
   showPondLoginGate();
   switchView('dashboard');
 });
@@ -708,6 +788,13 @@ function applyBackendState(state) {
   }
   if (typeof syncEmergencyTakeover === 'function') {
     syncEmergencyTakeover(state.emergency_alert);
+  }
+  if (typeof renderR4SecurityView === 'function') {
+    renderR4SecurityView(state);
+  }
+  if (window.R5I18n) {
+    window.R5I18n.maybeAutoSpeakAlert(state);
+    requestAnimationFrame(() => window.R5I18n.applyDynamicTranslations());
   }
 
   const lanHint = document.getElementById('mobileLanHint');
@@ -1439,6 +1526,9 @@ document.getElementById('settingsForm').addEventListener('submit', (e) => {
   localStorage.setItem(STORAGE_KEYS.voiceLang, chosenVoiceLang);
   const dashVoiceSel = document.getElementById('voiceLangSelect');
   if (dashVoiceSel) dashVoiceSel.value = chosenVoiceLang;
+  if (window.R5I18n && typeof window.R5I18n.setGlobalLanguage === 'function') {
+    window.R5I18n.setGlobalLanguage(chosenVoiceLang);
+  }
 
   // Sync configured thresholds with backend engine (for physical/UI LEDs) and WhatsApp notifier
   const thresholdPayload = {
@@ -3114,6 +3204,10 @@ document.getElementById('voiceLangSelect')?.addEventListener('change', (e) => {
 });
 
 document.getElementById('speakAdvisoryBtn')?.addEventListener('click', async () => {
+  if (window.R5I18n) {
+    await window.R5I18n.speakLiveBriefing();
+    return;
+  }
   const lang = document.getElementById('cfgVoiceLang')?.value || localStorage.getItem(STORAGE_KEYS.voiceLang) || 'en';
   try {
     const res = await fetch(`/api/voice-advisory?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' });
@@ -3974,10 +4068,20 @@ function stopEmergencySirenLoop() {
   }
 }
 
+let emActiveIncidentId = null;
+const emDismissedLocalIds = new Set();
+
 function syncEmergencyTakeover(em) {
   const overlay = document.getElementById('emergencyTakeoverOverlay');
   if (!overlay) return;
-  if (!em || !em.emergency_active) {
+  if (document.body.classList.contains('android-embed')) {
+    // Native EmergencyAlertActivity + PondGuardService handle full-screen alarm & siren on Android
+    overlay.style.display = 'none';
+    emActiveIncidentId = null;
+    stopEmergencySirenLoop();
+    return;
+  }
+  if (!em || !em.emergency_active || emDismissedLocalIds.has(em.incident_id)) {
     overlay.style.display = 'none';
     emActiveIncidentId = null;
     stopEmergencySirenLoop();
@@ -4008,6 +4112,9 @@ function syncEmergencyTakeover(em) {
 }
 
 async function acknowledgeEmergencyOnServer(jumpToChecklist = false) {
+  if (emActiveIncidentId !== null && emActiveIncidentId !== undefined) {
+    emDismissedLocalIds.add(emActiveIncidentId);
+  }
   stopEmergencySirenLoop();
   const overlay = document.getElementById('emergencyTakeoverOverlay');
   if (overlay) overlay.style.display = 'none';
@@ -4058,7 +4165,7 @@ document.getElementById('emOpenChecklistBtn')?.addEventListener('click', (e) => 
   acknowledgeEmergencyOnServer(true);
 });
 
-// ================= PREDEFINED FARMER / TECHNICIAN LOGIN GATE =================
+// ================= PREDEFINED FARMER / TECHNICIAN / ADMIN LOGIN GATE =================
 const AUTH_SESSION_KEY = 'pondproof_auth_session';
 
 function fillLoginPreset(role) {
@@ -4067,17 +4174,21 @@ function fillLoginPreset(role) {
   const errEl = document.getElementById('loginErrorMsg');
   const fBtn = document.getElementById('loginPresetFarmer');
   const tBtn = document.getElementById('loginPresetTech');
+  const aBtn = document.getElementById('loginPresetAdmin');
   if (errEl) errEl.textContent = '';
 
-  if (role === 'technician') {
+  [fBtn, tBtn, aBtn].forEach(b => b?.classList.remove('active'));
+  if (role === 'admin') {
+    if (emailEl) emailEl.value = 'admin@pondproof.ai';
+    if (passEl) passEl.value = 'admin123';
+    aBtn?.classList.add('active');
+  } else if (role === 'technician') {
     if (emailEl) emailEl.value = 'tech@pondproof.ai';
     if (passEl) passEl.value = 'tech123';
-    fBtn?.classList.remove('active');
     tBtn?.classList.add('active');
   } else {
     if (emailEl) emailEl.value = 'farmer@pondproof.ai';
     if (passEl) passEl.value = 'farmer123';
-    tBtn?.classList.remove('active');
     fBtn?.classList.add('active');
   }
 }
@@ -4086,12 +4197,31 @@ function showPondLoginGate() {
   const gate = document.getElementById('pondLoginGate');
   if (!gate) return;
   gate.classList.remove('is-hidden');
-  fillLoginPreset(activePondRole === 'technician' ? 'technician' : 'farmer');
+  const vid = document.getElementById('loginBgVideo');
+  if (vid && typeof vid.play === 'function') {
+    vid.play().catch(() => {});
+  }
+  const presetRole = document.body.classList.contains('android-embed') ? 'farmer' : activePondRole;
+  fillLoginPreset(presetRole);
+  try {
+    if (window.PondAndroidBridge && window.PondAndroidBridge.onLoginStateChanged) {
+      window.PondAndroidBridge.onLoginStateChanged(false);
+    }
+  } catch {}
 }
 
 function hidePondLoginGate() {
   const gate = document.getElementById('pondLoginGate');
   if (gate) gate.classList.add('is-hidden');
+  const vid = document.getElementById('loginBgVideo');
+  if (vid && typeof vid.pause === 'function') {
+    try { vid.pause(); } catch {}
+  }
+  try {
+    if (window.PondAndroidBridge && window.PondAndroidBridge.onLoginStateChanged) {
+      window.PondAndroidBridge.onLoginStateChanged(true);
+    }
+  } catch {}
 }
 
 (function initLoginGate() {
@@ -4117,6 +4247,7 @@ function hidePondLoginGate() {
 
   document.getElementById('loginPresetFarmer')?.addEventListener('click', () => fillLoginPreset('farmer'));
   document.getElementById('loginPresetTech')?.addEventListener('click', () => fillLoginPreset('technician'));
+  document.getElementById('loginPresetAdmin')?.addEventListener('click', () => fillLoginPreset('admin'));
 
   document.getElementById('pondLoginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -4151,8 +4282,14 @@ function hidePondLoginGate() {
         // Ignore storage quota errors
       }
       setPondRole(data.role);
+      await playAquaAuthTransition('login', `Welcome, ${data.display_name} • Syncing live pond…`);
       hidePondLoginGate();
-      showPondNotification('Signed In', `Welcome, ${data.display_name}!`, 'info');
+      if (typeof loadR4AuditLogs === 'function') loadR4AuditLogs();
+      showPondNotification('Signed In', `Welcome, ${data.display_name} (${data.role.toUpperCase()})`, 'info');
+      const isEmbed = new URLSearchParams(window.location.search).get('embed') === 'android';
+      if (!isEmbed && !localStorage.getItem('pondproof_onboarding_done') && window.R5I18n) {
+        window.R5I18n.openOnboardingTour(true);
+      }
     } catch {
       if (errEl) errEl.textContent = 'Cannot reach PondProof server. Verify server is running.';
     } finally {
@@ -4160,3 +4297,122 @@ function hidePondLoginGate() {
     }
   });
 })();
+
+// ================= R4: SECURITY, RBAC (403), RATE LIMIT (429) & ADMIN AUDIT LOG =================
+function renderR4SecurityView(state) {
+  const sec = state?.r4_security;
+  if (!sec) return;
+  const user = sec.current_user;
+  const role = user?.role || activePondRole || 'farmer';
+
+  const badgeEl = document.getElementById('r4CurrentRoleBadge');
+  const labelEl = document.getElementById('r4UserLabel');
+  if (badgeEl) badgeEl.textContent = `ROLE: ${String(role).toUpperCase()}`;
+  if (labelEl) {
+    labelEl.textContent = user ? `Signed in: ${user.display_name} (${user.username})` : 'Not authenticated (cookie missing)';
+  }
+
+  const perms = (sec.role_permissions && sec.role_permissions[role]) || {};
+  const canUl = document.getElementById('r4PermCanList');
+  const cannotUl = document.getElementById('r4PermCannotList');
+  if (canUl) {
+    canUl.innerHTML = (perms.can || []).map(x => `<li>${escapeHtml(x)}</li>`).join('') || '<li>Read dashboard</li>';
+  }
+  if (cannotUl) {
+    const blocked = perms.cannot || [];
+    cannotUl.innerHTML = blocked.length
+      ? blocked.map(x => `<li>${escapeHtml(x)}</li>`).join('')
+      : '<li>None — Admin has full farm governance permissions.</li>';
+  }
+}
+
+async function runR4ProbeCall(url, method, bodyObj, targetBoxId) {
+  const box = document.getElementById(targetBoxId || 'r4RbacTestResult');
+  if (box) box.textContent = `Sending ${method} ${url}...`;
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: method === 'POST' ? JSON.stringify(bodyObj || {}) : undefined,
+    });
+    const text = await res.text();
+    let parsed = {};
+    try { parsed = JSON.parse(text); } catch { parsed = { raw: text }; }
+    const tag = res.status === 200 ? '200 OK (ALLOWED)' : (res.status === 403 ? '403 FORBIDDEN (BLOCKED)' : `${res.status}`);
+    if (box) {
+      box.textContent = `[HTTP ${tag}] ${method} ${url}\n${JSON.stringify({ ok: parsed.ok, error: parsed.error || parsed.message || 'Success', current_role: parsed.current_role }, null, 2)}`;
+    }
+    if (typeof loadR4AuditLogs === 'function') loadR4AuditLogs();
+  } catch (err) {
+    if (box) box.textContent = `Network error: ${err}`;
+  }
+}
+
+async function loadR4AuditLogs() {
+  const banner = document.getElementById('r4AuditStatusBanner');
+  const tbody = document.getElementById('r4AuditTableBody');
+  if (!banner || !tbody) return;
+  try {
+    const res = await fetch('/api/r4/audit-log?limit=35');
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      banner.className = 'r4-audit-banner is-denied';
+      banner.textContent = `🔒 HTTP ${res.status}: ${data.error || 'Admin role required to inspect the farm security audit trail.'}`;
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger fw-semibold py-3">Access Denied — Sign in as Admin (admin@pondproof.ai / admin123) to view audit entries.</td></tr>';
+      return;
+    }
+    const logs = Array.isArray(data.logs) ? data.logs : [];
+    banner.className = 'r4-audit-banner';
+    banner.textContent = `✅ Admin Verified — Showing ${logs.length} audit log entries (Passwords stored as salted PBKDF2-SHA256).`;
+    tbody.innerHTML = logs.map(row => {
+      const codeClass = row.status_code >= 400 ? 'bg-danger' : 'bg-success';
+      return `
+        <tr>
+          <td>${escapeHtml(String(row.timestamp || '').slice(0, 19).replace('T', ' '))}</td>
+          <td><strong>${escapeHtml(row.username)}</strong></td>
+          <td><span class="badge bg-secondary">${escapeHtml(row.role)}</span></td>
+          <td><code>${escapeHtml(row.action)}</code></td>
+          <td>${escapeHtml(row.endpoint)}</td>
+          <td><span class="badge ${codeClass}">${escapeHtml(String(row.status_code))}</span></td>
+          <td>${escapeHtml(row.detail)}</td>
+        </tr>`;
+    }).join('');
+  } catch (err) {
+    banner.className = 'r4-audit-banner is-denied';
+    banner.textContent = `Failed to load audit log: ${err}`;
+  }
+}
+
+document.getElementById('r4SwitchRoleBtn')?.addEventListener('click', () => showPondLoginGate());
+document.getElementById('r4TestTechCapBtn')?.addEventListener('click', () => {
+  runR4ProbeCall('/api/requirements/r2/inject', 'POST', { event_type: 'reset' }, 'r4RbacTestResult');
+});
+document.getElementById('r4TestAdminCapBtn')?.addEventListener('click', () => {
+  runR4ProbeCall('/api/thresholds', 'POST', { thresholds: { do_min: 5.0 } }, 'r4RbacTestResult');
+});
+document.getElementById('r4ValidationTestBtn')?.addEventListener('click', () => {
+  runR4ProbeCall('/api/telemetry', 'POST', { do_mg_l: 'invalid_text', temp_c: 999 }, 'r4RbacTestResult');
+});
+document.getElementById('r4RefreshAuditBtn')?.addEventListener('click', loadR4AuditLogs);
+document.getElementById('r4ResetRateBtn')?.addEventListener('click', () => {
+  runR4ProbeCall('/api/r4/rate-limit-reset', 'POST', {}, 'r4BurstResult');
+});
+document.getElementById('r4BurstTestBtn')?.addEventListener('click', async () => {
+  const box = document.getElementById('r4BurstResult');
+  if (!box) return;
+  box.textContent = 'Sending 8 rapid requests to /api/r4/rate-limit-probe...\n';
+  for (let i = 1; i <= 8; i++) {
+    try {
+      const res = await fetch('/api/r4/rate-limit-probe', { method: 'POST' });
+      const data = await res.json();
+      box.textContent += `#${i}: HTTP ${res.status} — ${data.message || data.error}\n`;
+    } catch (err) {
+      box.textContent += `#${i}: Error ${err}\n`;
+    }
+  }
+  loadR4AuditLogs();
+});
+document.querySelector('.nav-item-btn[data-nav="R4-Security"]')?.addEventListener('click', () => {
+  if (lastBackendState) renderR4SecurityView(lastBackendState);
+  loadR4AuditLogs();
+});

@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PONDPROOF AI — Mobile Sensor Levers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+Bengali:wght@600;700&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&family=Noto+Sans+Malayalam:wght@600;700&family=Noto+Sans+Oriya:wght@600;700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-top: #072919;
@@ -21,7 +24,8 @@
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Oriya", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 600;
       background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 36%, #e7f3ee 36.1%, #f4faf7 100%);
       color: var(--ink);
       min-height: 100vh;
@@ -923,13 +927,19 @@
       <div class="mob-voice-bar">
         <select id="mobVoiceLang" class="mob-voice-sel" aria-label="Voice Language">
           <option value="en">EN</option>
-          <option value="te">తెలుగు</option>
+          <option value="te">తెలుగు (AP/TS)</option>
           <option value="hi">हिन्दी</option>
-          <option value="ta">தமிழ்</option>
-          <option value="or">ଓଡ଼ିଆ</option>
-          <option value="bn">বাংলা</option>
+          <option value="ta">தமிழ் (TN)</option>
+          <option value="kn">ಕನ್ನಡ (KA)</option>
+          <option value="ml">മലയാളം (KL)</option>
+          <option value="bn">বাংলা (WB)</option>
+          <option value="or">ଓଡ଼ିଆ (OD)</option>
         </select>
-        <button type="button" class="mob-voice-btn" id="mobSpeakBtn">🔊 Voice Co-Pilot (15s)</button>
+        <button type="button" class="mob-voice-btn" id="mobSpeakBtn">🔊 Voice Co-Pilot (HD)</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <input id="mobAskInput" type="text" placeholder="Ask Gemini: How is my pond right now?" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;" />
+        <button type="button" id="mobAskBtn" style="border:0;border-radius:999px;padding:7px 14px;background:linear-gradient(135deg,#0d9488,#059669);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Ask AI</button>
       </div>
     </section>
 
@@ -1528,21 +1538,63 @@
       reader.readAsDataURL(file);
     });
 
-    // Mobile Vernacular Voice Co-Pilot
+    // Mobile Vernacular Voice Co-Pilot (Single-Hop Fast Google Voice + Crisp Browser Fallback)
+    let mobVoiceAudio = null;
     document.getElementById('mobSpeakBtn')?.addEventListener('click', async () => {
       const lang = document.getElementById('mobVoiceLang')?.value || 'en';
+      if (mobVoiceAudio) {
+        try { mobVoiceAudio.pause(); } catch (_e) {}
+        mobVoiceAudio = null;
+      }
+      let played = false;
+      try {
+        const audio = new Audio(`/api/voice-tts?lang=${encodeURIComponent(lang)}&t=${Date.now()}`);
+        mobVoiceAudio = audio;
+        audio.onended = () => { if (mobVoiceAudio === audio) mobVoiceAudio = null; };
+        await audio.play();
+        played = true;
+      } catch (_ttsErr) {}
+
       try {
         const res = await fetch(`/api/voice-advisory?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' });
         const data = await res.json();
         if (!res.ok || !data.ok) return;
         document.getElementById('mobAiSummary').textContent = data.script;
-        if ('speechSynthesis' in window) {
+        if (!played && 'speechSynthesis' in window) {
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(data.script);
           utter.lang = data.speech_lang || 'en-IN';
-          utter.rate = 0.95;
+          utter.rate = 0.96;
+          const voices = window.speechSynthesis.getVoices();
+          const match = voices.find(v => /google/i.test(v.name) && v.lang.toLowerCase().startsWith(lang)) ||
+                        voices.find(v => /natural/i.test(v.name) && v.lang.toLowerCase().startsWith(lang)) ||
+                        voices.find(v => v.lang.toLowerCase().startsWith(lang));
+          if (match) utter.voice = match;
           window.speechSynthesis.speak(utter);
         }
+      } catch (_err) {}
+    });
+
+    // Mobile Ask Gemini Live Pond Assistant
+    document.getElementById('mobAskBtn')?.addEventListener('click', async () => {
+      const inp = document.getElementById('mobAskInput');
+      const q = (inp?.value || '').trim() || 'How is my pond right now?';
+      const lang = document.getElementById('mobVoiceLang')?.value || 'en';
+      document.getElementById('mobAiTitle').textContent = `Ask: "${q}"`;
+      document.getElementById('mobAiSummary').textContent = 'Analyzing live pond readings with Gemini...';
+      try {
+        const res = await fetch('/api/assistant/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, lang })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return;
+        document.getElementById('mobAiSummary').textContent = data.answer;
+        try {
+          const audio = new Audio(`/api/voice-tts?lang=${encodeURIComponent(data.language || lang)}&text=${encodeURIComponent(data.spoken_answer || data.answer)}&t=${Date.now()}`);
+          await audio.play();
+        } catch (_e) {}
       } catch (_err) {}
     });
   </script>

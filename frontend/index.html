@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PONDPROOF AI Smart Aquaculture Monitoring System with English, Telugu, and Hindi support, sensor fault detection, guided recovery, and accessibility." />
   <title>PONDPROOF AI – Smart Aquaculture Monitoring Dashboard</title>
 
-  <!-- Google Fonts: Manrope & Inter -->
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & Bold Indic Noto Sans Families -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Noto+Sans+Bengali:wght@600;700&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&family=Noto+Sans+Malayalam:wght@600;700&family=Noto+Sans+Oriya:wght@600;700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet" />
 
   <!-- Bootstrap 5.3.3 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -17,18 +18,31 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=pond16" />
+  <link rel="stylesheet" href="styles.css?v=pond35" />
 </head>
 <body>
+  <a href="#mainContent" class="skip-to-content">Skip to main content</a>
   <!-- ================= PREDEFINED LOGIN SCREEN (NO SIGN-UP) ================= -->
   <section id="pondLoginGate" class="pp-login-gate" aria-label="PondProof AI Sign In">
     <div class="pp-login-bg-waves" aria-hidden="true">
       <svg class="water-wave water-wave-back" viewBox="0 0 1200 120" preserveAspectRatio="none">
-        <path d="M0 44 C150 14, 300 74, 450 44 C600 14, 750 74, 900 44 C1050 14, 1125 60, 1200 44 L1200 120 L0 120 Z" fill="#0d9488" fill-opacity="0.16" />
+        <path d="M0 44 C150 14, 300 74, 450 44 C600 14, 750 74, 900 44 C1050 14, 1125 60, 1200 44 L1200 120 L0 120 Z" fill="#0d9488" fill-opacity="0.18" />
       </svg>
       <svg class="water-wave water-wave-front" viewBox="0 0 1200 120" preserveAspectRatio="none">
-        <path d="M0 58 C180 86, 340 26, 520 58 C700 88, 860 32, 1040 58 C1120 72, 1160 54, 1200 58 L1200 120 L0 120 Z" fill="#10b981" fill-opacity="0.18" />
+        <path d="M0 58 C180 86, 340 26, 520 58 C700 88, 860 32, 1040 58 C1120 72, 1160 54, 1200 58 L1200 120 L0 120 Z" fill="#10b981" fill-opacity="0.20" />
       </svg>
+    </div>
+
+    <!-- Full-Bleed Pond Video Background Behind Login Card -->
+    <div class="pp-login-3d-ocean" aria-hidden="true">
+      <video id="loginBgVideo" class="pp-login-ambient-video" autoplay muted loop playsinline preload="auto" style="background:#052e22;">
+        <source src="assets/login-pond-bg.mp4?v=hd1080" type="video/mp4" />
+      </video>
+      <div class="pp-login-video-scrim"></div>
+      <div class="pp-login-corner-badge">
+        <img src="static/images/pondproof-logo.png" alt="PondProof AI" />
+        <span>PONDPROOF AI • Smart Pond Monitor</span>
+      </div>
     </div>
 
     <div class="pp-login-card" id="pondLoginCard">
@@ -50,14 +64,14 @@
               <span>Technician</span>
             </button>
           </div>
-          <span class="pp-login-hint">Predefined aquaculture team accounts only</span>
-          <input type="text" id="loginEmailInput" placeholder="User ID (farmer@pondproof.ai or tech@pondproof.ai)" required />
-          <input type="password" id="loginPasswordInput" placeholder="Password" required />
+          <span class="pp-login-hint">Select your role to access the farm workspace</span>
+          <input type="text" id="loginEmailInput" aria-label="User ID or Email" placeholder="User ID (farmer / tech @pondproof.ai)" required />
+          <input type="password" id="loginPasswordInput" aria-label="Password" placeholder="Password" required />
           <div id="loginErrorMsg" class="pp-login-error" role="alert"></div>
           <button type="submit" class="pp-login-submit" id="loginSubmitBtn">Sign In</button>
           <div class="pp-login-creds-note">
-            Farmer: <code>farmer@pondproof.ai</code> / <code>farmer123</code><br />
-            Technician: <code>tech@pondproof.ai</code> / <code>tech123</code>
+            <span class="pp-cred-farmer">Farmer: <code>farmer@pondproof.ai</code> / <code>farmer123</code></span><span class="pp-cred-tech role-tech-only"><br />
+            Tech: <code>tech@pondproof.ai</code> / <code>tech123</code></span>
           </div>
         </form>
       </div>
@@ -86,14 +100,14 @@
           <div class="pp-login-crest-ring">
             <img src="static/images/pondproof-logo.png" alt="PondProof AI Emblem" />
           </div>
-          <h2>Welcome Back!</h2>
+          <h2>Precision Pond Intelligence</h2>
           <p>
-            Smart Aquaculture Water Quality Monitoring, R2 Fault Isolation &amp; Emergency Siren Protection.
+            Continuous water quality telemetry, automated sensor diagnostics, and proactive oxygen alerts — protecting every harvest around the clock.
           </p>
           <div class="pp-login-feature-pills">
-            <span>💧 5 Live Probes</span>
-            <span>🔬 R2 Trust Gate</span>
-            <span>🚨 Siren Guard</span>
+            <span>Live Telemetry</span>
+            <span>AI Diagnostics</span>
+            <span>Instant Alerts</span>
           </div>
         </div>
       </div>
@@ -202,13 +216,13 @@
           </span>
         </button>
 
-        <button class="nav-item-btn" data-nav="Requirements">
+        <button class="nav-item-btn role-tech-only" data-nav="R4-Security">
           <span class="nav-item-left">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"/>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
             </svg>
-            <span>Requirements</span>
+            <span>Security &amp; Audit</span>
           </span>
         </button>
 
@@ -259,22 +273,9 @@
               <span class="live-text-full" id="connectionLabel">Waiting</span>
             </span>
 
-            <span class="d-inline-flex align-items-center gap-2">
-              <i data-lucide="calendar" style="width:15px;height:15px;color:#2E5941;"></i>
-              <span id="liveDateTime">--</span>
-            </span>
-
-            <button class="em-siren-pill" id="emergencySirenToggleBtn" type="button" title="Click once to arm loud browser/phone siren & vibration on emergencies">
-              <span class="em-siren-dot"></span>
-              <span id="emergencySirenLabel">Siren Ready</span>
-            </button>
-            <button class="em-test-pill" id="emergencyTestBtn" type="button" title="Trigger a test emergency alarm on desktop & connected Android phone">
-              🔔 Test Alarm
-            </button>
-
             <span class="pill-divider"></span>
 
-            <button class="farmer-dropdown-btn" id="farmerDropdownBtn" aria-expanded="false">
+            <button class="farmer-dropdown-btn" id="farmerDropdownBtn" aria-expanded="false" aria-label="Account and quick settings menu">
               <span class="farmer-avatar-circle">
                 <i data-lucide="user" style="width:15px;height:15px;"></i>
               </span>
@@ -295,9 +296,13 @@
                 <i data-lucide="user-check" style="width:15px;height:15px;color:#2563EB;"></i>
                 <span>Farmer Profile</span>
               </button>
-              <button class="farmer-menu-item" data-view-jump="settings">
+              <button class="farmer-menu-item role-tech-only" data-view-jump="settings">
                 <i data-lucide="sliders" style="width:15px;height:15px;color:#4B5563;"></i>
                 <span>Sensor Thresholds</span>
+              </button>
+              <button class="farmer-menu-item role-farmer-only" data-view-jump="settings">
+                <i data-lucide="sliders" style="width:15px;height:15px;color:#0D9488;"></i>
+                <span>Settings &amp; Automations</span>
               </button>
               <button class="farmer-menu-item" id="dropdownLogoutBtn" style="color:#DC2626;">
                 <i data-lucide="log-out" style="width:15px;height:15px;"></i>
@@ -327,10 +332,11 @@
             </svg>
           </div>
         </div>
+        <div id="r5SpeechCaption" class="visually-hidden" aria-live="polite"></div>
       </header>
 
       <!-- DASHBOARD MAIN BODY -->
-      <main class="dashboard-body">
+      <main class="dashboard-body" id="mainContent" tabindex="-1">
         <!-- ================= VIEW 1: DASHBOARD ================= -->
         <section id="view-dashboard" class="subview-section active">
           <!-- 5 LIVE SENSOR CARDS -->
@@ -573,9 +579,14 @@
                 </div>
               </div>
 
-              <svg class="alert-wave-bg" viewBox="0 0 320 30" preserveAspectRatio="none">
-                <path d="M0 18 Q85 4 170 18 T320 12 L320 30 L0 30 Z" fill="#86EFAC" fill-opacity="0.3"/>
-              </svg>
+              <div class="sensor-water-wrap bottom-card-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 24 C75 8,75 8,150 24 C225 40,225 40,300 24 C375 8,375 8,450 24 C525 40,525 40,600 24 L600 64 L0 64 Z" fill="#34D399" fill-opacity="0.30"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 34 C75 46,75 46,150 34 C225 22,225 22,300 34 C375 46,375 46,450 34 C525 22,525 22,600 34 L600 64 L0 64 Z" fill="#10B981" fill-opacity="0.24"/>
+                </svg>
+              </div>
             </div>
 
             <!-- Quick Stats -->
@@ -611,6 +622,15 @@
                   <div class="stat-label">Sensor Trust</div>
                   <div class="stat-value" id="statUptime">--</div>
                 </div>
+              </div>
+
+              <div class="sensor-water-wrap bottom-card-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" style="animation-delay:-2.2s;" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 24 C75 8,75 8,150 24 C225 40,225 40,300 24 C375 8,375 8,450 24 C525 40,525 40,600 24 L600 64 L0 64 Z" fill="#2DD4BF" fill-opacity="0.32"/>
+                </svg>
+                <svg class="water-wave water-wave-front" style="animation-delay:-1.3s;" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 34 C75 46,75 46,150 34 C225 22,225 22,300 34 C375 46,375 46,450 34 C525 22,525 22,600 34 L600 64 L0 64 Z" fill="#0EA5A4" fill-opacity="0.24"/>
+                </svg>
               </div>
             </div>
 
@@ -847,7 +867,7 @@
             </div>
 
             <!-- Guided Investigation, +30m Recovery & Weekly ReportLab PDF (R3) -->
-            <div class="r3-analytics-hub mt-4" id="r3AnalyticsHub">
+            <div class="r3-analytics-hub mt-4 role-tech-only" id="r3AnalyticsHub">
               <div class="r3-hub-hero">
                 <svg class="r3-hero-wave-overlay" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
                   <path d="M0 32 C240 6, 480 54, 720 26 C920 4, 1080 42, 1200 24 L1200 60 L0 60 Z" fill="rgba(255,255,255,0.14)"/>
@@ -1003,6 +1023,143 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- R2 FAULT BENCHMARK & DO CRASH PREDICTOR (SHIFTED FROM REQUIREMENTS TO ANALYTICS) -->
+            <div class="req-panel active mt-4" id="reqPanel-R2">
+              <div class="pond-r2-page">
+                <header class="r2-hero role-tech-only">
+                  <div class="r2-hero-content">
+                    <span class="r2-pill">MC-2 • TRUST-AWARE FAULT ISOLATION + ML CLASSIFICATION</span>
+                    <h2>Sensor Fault Benchmark &amp; Live DO Crash Predictor</h2>
+                    <p class="r2-subtitle">Evaluates stuck, drifting, and spiking fault isolation alongside 1–2h ahead dissolved oxygen forecasting.</p>
+                  </div>
+                  <div class="r2-hero-right">
+                    <div class="r2-top-right">
+                      <span class="r2-live-badge badge-normal" id="r2LiveBadge">WAITING</span>
+                      <span class="r2-hero-ts" id="r2HeroTimestamp">--</span>
+                    </div>
+                    <div class="r2-hero-3d-orb" aria-hidden="true">
+                      <div class="r2-orb-ring r2-orb-ring-1"></div>
+                      <div class="r2-orb-ring r2-orb-ring-2"></div>
+                      <div class="r2-orb-core">
+                        <span class="r2-orb-shine"></span>
+                        <span class="r2-orb-wave"></span>
+                        <span class="r2-orb-icon">🌊</span>
+                      </div>
+                    </div>
+                  </div>
+                  <svg class="r2-hero-wave" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0 24 C220 4, 420 42, 650 20 C880 -2, 1040 36, 1200 18 L1200 46 L0 46 Z" fill="rgba(255,255,255,0.45)"/>
+                    <path d="M0 32 C260 12, 520 44, 780 24 C980 10, 1100 32, 1200 26 L1200 46 L0 46 Z" fill="rgba(244,246,240,0.88)"/>
+                  </svg>
+                </header>
+
+                <!-- TWO-COLUMN R2 ANALYTICS PANELS (BENCHMARK + DO CRASH PREDICTOR) -->
+                <section class="r2-panels">
+                  <!-- LEFT: 20 FAULTS + 20 ANOMALIES BENCHMARK -->
+                  <article class="r2-panel role-tech-only">
+                    <div class="r2-panel-head">
+                      <span class="r2-head-icon">📊</span>
+                      <div>
+                        <h3>20 Faults + 20 Anomalies Benchmark</h3>
+                        <p>Evaluates scikit-learn + Trust Gate (&ge; 80% per-class accuracy)</p>
+                      </div>
+                      <button type="button" class="r2-head-action" id="r2RunBenchmarkBtn">Run 20+20 Test Stream ▶</button>
+                    </div>
+                    <div class="r2-panel-body">
+                      <div class="r2-live-telemetry-strip" id="r2LiveLeftStrip">
+                        <div><span>Live DO</span><strong id="r2LiveLeftDo">--</strong></div>
+                        <div><span>Live ML Diagnosis</span><strong id="r2LiveLeftMl">Waiting…</strong></div>
+                        <div><span>Risk / Trust</span><strong id="r2LiveLeftRisk">--</strong></div>
+                      </div>
+                      <div class="r2-metrics" id="r2BenchKpis">
+                        <div class="r2-metric">
+                          <span class="r2-symbol">✔</span>
+                          <div><small>Binary Acc</small><strong id="r2BinAcc">--</strong></div>
+                        </div>
+                        <div class="r2-metric">
+                          <span class="r2-symbol">🏆</span>
+                          <div><small>4-Class Acc</small><strong id="r2DetAcc">--</strong></div>
+                        </div>
+                        <div class="r2-metric">
+                          <span class="r2-symbol">⬟</span>
+                          <div><small>&ge; 80% Rule</small><strong id="r2Pass80">--</strong></div>
+                        </div>
+                      </div>
+                      <div id="r2BenchReportArea">
+                        <div class="text-muted small py-2">
+                          Click <strong>Run 20+20 Test Stream ▶</strong> to execute 20 injected faults (stuck, drift, spike) and 20 real pond anomalies and compute the measured classification report &amp; confusion matrix.
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- RIGHT: NIGHTTIME DO CRASH PREDICTOR -->
+                  <article class="r2-panel">
+                    <div class="r2-panel-head">
+                      <span class="r2-head-icon">☾</span>
+                      <div>
+                        <h3>Live DO &amp; Crash Predictor (1–2h Ahead)</h3>
+                        <p>Real-time DO trajectory &amp; crash lead time from live sensor stream</p>
+                      </div>
+                      <button type="button" class="r2-head-action" id="r2PredictDoBtn">⌁ Predict Nighttime DO Crash</button>
+                    </div>
+                    <div class="r2-panel-body">
+                      <div class="r2-forecast-stats" id="r2LeadCallout">
+                        <div>
+                          <span class="r2-stat-icon">◷</span>
+                          <div>
+                            <small>Reported Lead Time</small>
+                            <strong id="r2LeadTimeVal">--</strong>
+                          </div>
+                        </div>
+                        <div>
+                          <span class="r2-stat-icon">💧</span>
+                          <div>
+                            <small>Current DO (mg/L)</small>
+                            <strong id="r2LeadCurrentDo">--</strong>
+                            <em>Safe Floor: <span id="r2LeadSafeDo">--</span></em>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="r2-status-line">
+                        <span class="r2-ok-dot">●</span>
+                        <span id="r2LeadSummary">Click <strong>Predict Nighttime DO Crash</strong> to calculate forecast trajectory and lead time.</span>
+                      </div>
+                      <div class="r2-chart-wrap r2-liquid-chart-stage">
+                        <div class="r2-liquid-backdrop" aria-hidden="true">
+                          <span class="r2-bubble r2-b1"></span>
+                          <span class="r2-bubble r2-b2"></span>
+                          <span class="r2-bubble r2-b3"></span>
+                          <span class="r2-bubble r2-b4"></span>
+                          <span class="r2-bubble r2-b5"></span>
+                          <span class="r2-bubble r2-b6"></span>
+                          <svg class="r2-chart-wave r2-chart-wave-back" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                            <path d="M0 44 C150 16, 300 72, 450 44 C600 16, 750 72, 900 44 C1050 16, 1125 60, 1200 44 L1200 120 L0 120 Z" fill="rgba(20, 184, 166, 0.22)"/>
+                          </svg>
+                          <svg class="r2-chart-wave r2-chart-wave-front" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                            <path d="M0 58 C180 82, 340 28, 520 58 C700 86, 860 32, 1040 58 C1120 70, 1160 54, 1200 58 L1200 120 L0 120 Z" fill="rgba(6, 182, 212, 0.20)"/>
+                          </svg>
+                        </div>
+                        <canvas id="r2DoChart"></canvas>
+                      </div>
+                    </div>
+                  </article>
+                </section>
+
+                <!-- CLASSIFIED ALERTS FEED -->
+                <section class="r2-alerts role-tech-only">
+                  <div class="r2-alerts-head">
+                    <span style="font-size:20px">🔔</span>
+                    <h3>Classified Alerts (Sensor Fault vs. Pond Problem)</h3>
+                    <span class="r2-logged" id="r2AlertLogCount">0 logged</span>
+                  </div>
+                  <div id="r2AlertLogList" class="r2-alert-rows-wrap">
+                    <div class="text-muted small p-3">No faults or pond anomalies logged yet. Stream live telemetry or run diagnostics to view explicit classification reasons.</div>
+                  </div>
+                </section>
               </div>
             </div>
 
@@ -1631,9 +1788,14 @@
                 <i data-lucide="bell-ring" style="width:20px;height:20px;color:#EA580C;"></i>
                 <h2 class="panel-title">Alert Log &amp; Notifications</h2>
               </div>
-              <button class="btn btn-sm btn-outline-success rounded-pill px-3" id="ackAllAlertsBtn">
-                Mark All Read
-              </button>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-success rounded-pill px-3" id="speakLatestAlertBtn" type="button">
+                  🔊 <span id="speakLatestAlertLabel">Read Latest Alert Aloud</span>
+                </button>
+                <button class="btn btn-sm btn-outline-success rounded-pill px-3" id="ackAllAlertsBtn" type="button">
+                  Mark All Read
+                </button>
+              </div>
             </div>
             <div class="alerts-hero-strip mb-3">
               <img src="assets/pond-aerator-sunset.jpg" alt="Pond A active guardian monitoring" />
@@ -1696,6 +1858,45 @@
             </div>
 
             <div class="settings-glass-card mb-3">
+              <div class="settings-card-head">
+                <span class="settings-ico ico-thresh">🌐</span>
+                <div style="flex:1;">
+                  <h3>Language, HD Voice Output, Guide &amp; Emergency Siren</h3>
+                  <small>Switch UI + Neural HD / Google Voice across major aquaculture languages (EN, తెలుగు, हिन्दी, தமிழ், ಕನ್ನಡ, മലയാളം, বাংলা, ଓଡ଼ିଆ)</small>
+                </div>
+                <span class="d-inline-flex align-items-center gap-2 small text-muted fw-semibold">
+                  <i data-lucide="calendar" style="width:15px;height:15px;color:#2E5941;"></i>
+                  <span id="liveDateTime">--</span>
+                </span>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="pp-lang-switch" id="globalLangBar" role="group" aria-label="Interface and Voice Language">
+                  <button type="button" class="pp-lang-btn active" data-global-lang="en">EN</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="te">తెలుగు</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="hi">हिन्दी</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="ta">தமிழ்</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="kn">ಕನ್ನಡ</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="ml">മലയാളം</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="bn">বাংলা</button>
+                  <button type="button" class="pp-lang-btn" data-global-lang="or">ଓଡ଼ିଆ</button>
+                </div>
+                <button class="r5-pill-btn" id="r5AutoSpeakToggle" type="button" aria-pressed="false" title="Automatically read critical alerts aloud">
+                  🔊 <span id="r5AutoSpeakLabel">Auto Voice</span>
+                </button>
+                <button class="r5-pill-btn" id="replayOnboardingBtn" type="button" title="Replay 4-step pond guide">
+                  ❓ <span id="replayOnboardingLabel">Guide</span>
+                </button>
+                <button class="em-siren-pill" id="emergencySirenToggleBtn" type="button" title="Click once to arm loud browser/phone siren & vibration on emergencies">
+                  <span class="em-siren-dot"></span>
+                  <span id="emergencySirenLabel">Siren Ready</span>
+                </button>
+                <button class="em-test-pill" id="emergencyTestBtn" type="button" title="Trigger a test emergency alarm on desktop & connected Android phone">
+                  🔔 Test Alarm
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-glass-card mb-3 role-tech-only">
               <div class="settings-card-head">
                 <span class="settings-ico ico-thresh">🐟</span>
                 <div style="flex:1;">
@@ -1761,7 +1962,7 @@
 
             <div class="settings-grid-2col">
               <!-- Left Card: Threshold Settings & Endpoint -->
-              <div class="settings-glass-card">
+              <div class="settings-glass-card role-tech-only">
                 <div class="settings-card-head">
                   <span class="settings-ico ico-thresh">🎯</span>
                   <div>
@@ -1809,12 +2010,14 @@
                   <div class="col-md-6">
                     <label class="form-label small fw-semibold">Voice Co-Pilot Language</label>
                     <select class="form-select" id="cfgVoiceLang">
-                      <option value="en">English (en-IN)</option>
-                      <option value="te">తెలుగు — Telugu</option>
-                      <option value="hi">हिन्दी — Hindi</option>
-                      <option value="ta">தமிழ் — Tamil</option>
-                      <option value="or">ଓଡ଼ିଆ — Odia</option>
-                      <option value="bn">বাংলা — Bengali</option>
+                      <option value="en">English (en-IN — All India)</option>
+                      <option value="te">తెలుగు — Telugu (AP &amp; Telangana)</option>
+                      <option value="hi">हिन्दी — Hindi (North &amp; Central India)</option>
+                      <option value="ta">தமிழ் — Tamil (Tamil Nadu)</option>
+                      <option value="kn">ಕನ್ನಡ — Kannada (Karnataka)</option>
+                      <option value="ml">മലയാളം — Malayalam (Kerala)</option>
+                      <option value="bn">বাংলা — Bengali (West Bengal)</option>
+                      <option value="or">ଓଡ଼ିଆ — Odia (Odisha)</option>
                     </select>
                   </div>
                   <div class="col-12">
@@ -1977,7 +2180,7 @@
             </div>
 
             <!-- WhatsApp Alerts Card (Free 24/7 CallMeBot + Official Meta Cloud API) -->
-            <div class="settings-glass-card whatsapp-settings-card mt-3">
+            <div class="settings-glass-card whatsapp-settings-card mt-3 role-tech-only">
               <div class="settings-card-head">
                 <span class="settings-ico ico-wa">💬</span>
                 <div style="flex:1;">
@@ -2058,7 +2261,7 @@
             </div>
 
             <!-- Telegram Bot Alerts Card (100% Free 24/7) -->
-            <div class="settings-glass-card whatsapp-settings-card mt-3">
+            <div class="settings-glass-card whatsapp-settings-card mt-3 role-tech-only">
               <div class="settings-card-head">
                 <span class="settings-ico ico-auto">✈️</span>
                 <div style="flex:1;">
@@ -2240,410 +2443,109 @@
           </div>
         </section>
 
-        <!-- ================= REQUIREMENTS VIEW (R1 - R2) ================= -->
-        <section id="view-requirements" class="subview-section">
-          <div class="req-header-card mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <!-- ================= VIEW 7: R4 ROLE SECURITY, RATE LIMITING & AUDIT TRAIL ================= -->
+        <section id="view-r4-security" class="subview-section">
+          <div class="subview-card r4-sec-shell">
+            <div class="r4-sec-hero">
               <div>
-                <div class="req-eyebrow">PHASE-2 REQUIREMENTS HUB • TEAM MAVERICKS (HWA26-N6R9)</div>
-                <h2 class="panel-title mb-1" style="font-size:1.25rem;">R1 – R2 Verification & Live Pond Workspace</h2>
-                <p class="small text-muted mb-0">Fed by the same live ESP32 &amp; backend telemetry stream as the main dashboard.</p>
+                <div class="r4-kicker">R4 • ROLE-BASED ACCESS, VALIDATION, RATE LIMITING &amp; AUDIT TRAIL</div>
+                <h2 class="r4-sec-title">Farm Data Protection &amp; Access Control</h2>
+                <p class="r4-sec-sub">Enforces RBAC across Farmer, Technician &amp; Admin roles (HTTP 403), strict validation (HTTP 400), sliding-window rate limits (HTTP 429), PBKDF2 password hashing, and an immutable SQLite audit log.</p>
               </div>
-              <div class="req-tab-bar" role="tablist" aria-label="Requirements R1 and R2">
-                <button type="button" class="req-tab-btn active" data-req-tab="R1">R1 • Live Sensing</button>
-                <button type="button" class="req-tab-btn" data-req-tab="R2">R2 • Fault vs Anomaly</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- R1 PANEL: SIDE-BY-SIDE 2 PONDS -->
-          <div class="req-panel active" id="reqPanel-R1">
-            <div class="req-r1-summary-strip mb-3">
-              <div class="req-strip-item">
-                <span class="req-strip-label">Dual-Pond Mode</span>
-                <strong class="req-strip-val">Pond 1 (ESP32 Live) + Pond 2 (Simulated Normal)</strong>
-              </div>
-              <div class="req-strip-item">
-                <span class="req-strip-label">Sync Cadence</span>
-                <strong class="req-strip-val" id="r1CadenceBadge">Live ≤ 60s Timestamped</strong>
-              </div>
-              <div class="req-strip-item">
-                <span class="req-strip-label">Active Species Profile</span>
-                <strong class="req-strip-val" id="r1SpeciesLabel">Whiteleg Shrimp</strong>
-              </div>
-              <div class="req-strip-item">
-                <span class="req-strip-label">pH Knob Alert Check</span>
-                <strong class="req-strip-val" id="r1PhCheckPill">Monitoring Safe Band</strong>
+              <div class="r4-role-pill-box">
+                <span class="r4-current-role-badge" id="r4CurrentRoleBadge">ROLE: FARMER</span>
+                <button type="button" class="r4-btn r4-btn-primary" id="r4SwitchRoleBtn">🔄 Switch Role / Login</button>
               </div>
             </div>
 
-            <div class="r1-dual-grid">
-              <!-- LEFT: POND 1 (REAL ESP32 LIVE POND) -->
-              <div class="r1-pond-column" id="r1Pond1Col">
-                <div class="r1-pond-head">
-                  <div>
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                      <span class="r1-pond-tag tag-real">REAL • ESP32 LIVE</span>
-                      <span class="r1-source-pill" id="r1P1Source">Awaiting Input</span>
-                    </div>
-                    <h3 class="r1-pond-title mt-1 mb-0">Pond 1 — ESP32 Live Pond</h3>
+            <div class="r4-grid-2col">
+              <!-- Card 1: Active Role Matrix -->
+              <article class="r4-card">
+                <div class="r4-card-head">
+                  <h3>🔐 Active Role Capabilities</h3>
+                  <span class="r4-mini-tag" id="r4UserLabel">Signed in: --</span>
+                </div>
+                <div class="r4-perm-cols">
+                  <div class="r4-perm-box is-allow">
+                    <strong>✅ Permitted Actions</strong>
+                    <ul id="r4PermCanList"></ul>
                   </div>
-                  <div class="r1-time-box text-end">
-                    <div class="r1-time-ago" id="r1P1Ago">Waiting…</div>
-                    <div class="r1-timestamp" id="r1P1Timestamp">--</div>
+                  <div class="r4-perm-box is-deny">
+                    <strong>⛔ Restricted (Returns 403)</strong>
+                    <ul id="r4PermCannotList"></ul>
                   </div>
                 </div>
+              </article>
 
-                <div class="health-banner r1-pond-banner" id="r1P1Banner">
-                  <div class="health-left">
-                    <div class="health-shield" id="r1P1Shield">
-                      <i data-lucide="cpu" style="width:22px;height:22px;"></i>
-                    </div>
-                    <div>
-                      <div class="health-title" id="r1P1BannerTitle">Waiting for ESP32 Input</div>
-                      <div class="health-sub" id="r1P1BannerSub">Connect ESP32 or adjust the pH knob to see live updates and alerts.</div>
-                    </div>
-                  </div>
-                  <span class="r1-status-pill status-wait" id="r1P1StatusPill">WAITING</span>
+              <!-- Card 2: Live RBAC 403 & Validation Gate Demo -->
+              <article class="r4-card">
+                <div class="r4-card-head">
+                  <h3>🛡️ Live RBAC (403) &amp; Validation (400) Test</h3>
+                  <span class="r4-mini-tag">Real Server Enforcement</span>
                 </div>
-
-                <div class="r1-kpi-grid" id="r1P1KpiGrid">
-                  <!-- Temp -->
-                  <div class="sensor-card card-temp r1-mini-card" id="r1P1CardTemp">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-temp"><i data-lucide="thermometer" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Temperature <span class="r1-ch-badge" id="r1P1BadgeTemp">WAIT</span></div>
-                        <div class="sensor-value"><span id="r1P1ValTemp">--</span> <span class="sensor-unit">°C</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P1RangeTemp">Safe: 25 – 32 °C</div>
-                  </div>
-                  <!-- pH -->
-                  <div class="sensor-card card-ph r1-mini-card" id="r1P1CardPh">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-ph"><i data-lucide="droplet" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">pH Level <span class="r1-ch-badge" id="r1P1BadgePh">WAIT</span></div>
-                        <div class="sensor-value"><span id="r1P1ValPh">--</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P1RangePh">Safe: 7.4 – 8.6</div>
-                  </div>
-                  <!-- TDS -->
-                  <div class="sensor-card card-tds r1-mini-card" id="r1P1CardTds">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-tds"><i data-lucide="waves" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Salinity / TDS <span class="r1-ch-badge" id="r1P1BadgeTds">WAIT</span></div>
-                        <div class="sensor-value"><span id="r1P1ValTds">--</span> <span class="sensor-unit">ppt</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P1RangeTds">Safe: 10 – 28 ppt</div>
-                  </div>
-                  <!-- Turbidity -->
-                  <div class="sensor-card card-turb r1-mini-card" id="r1P1CardTurb">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-turb"><i data-lucide="sun" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Turbidity <span class="r1-ch-badge" id="r1P1BadgeTurb">WAIT</span></div>
-                        <div class="sensor-value"><span id="r1P1ValTurb">--</span> <span class="sensor-unit">NTU</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P1RangeTurb">Safe: 15 – 70 NTU</div>
-                  </div>
-                  <!-- DO -->
-                  <div class="sensor-card card-do r1-mini-card r1-mini-card-wide" id="r1P1CardDo">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-do"><i data-lucide="wind" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Dissolved O₂ (DO) <span class="r1-ch-badge" id="r1P1BadgeDo">WAIT</span></div>
-                        <div class="sensor-value"><span id="r1P1ValDo">--</span> <span class="sensor-unit">mg/L</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P1RangeDo">Safe: 5.0 – 9.5 mg/L</div>
-                  </div>
+                <p class="small text-muted mb-2">Click any action below as your currently logged-in role to verify real backend HTTP 200 vs 403 protection:</p>
+                <div class="r4-btn-stack">
+                  <button type="button" class="r4-btn r4-btn-ghost" id="r4TestTechCapBtn">🔧 Run Technician Action (Inject R2 Probe)</button>
+                  <button type="button" class="r4-btn r4-btn-ghost" id="r4TestAdminCapBtn">🛡️ Run Admin Action (Update Safe Thresholds)</button>
+                  <button type="button" class="r4-btn r4-btn-ghost" id="r4ValidationTestBtn">🧪 Send Invalid Telemetry (Test 400 Validation)</button>
                 </div>
-
-                <div class="r1-alert-log-box mt-3">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <strong class="small" style="color:#0C3B22;">Pond 1 Safe-Limit Alert Stream (&lt; 1 min)</strong>
-                    <span class="badge rounded-pill text-bg-light border" id="r1AlertCountBadge">0 alerts</span>
-                  </div>
-                  <div class="r1-alert-list" id="r1P1AlertLog">
-                    <div class="text-muted small">No safe-limit breaches recorded yet. Twist the pH knob below or above safe bounds to test an instant alert.</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- RIGHT: POND 2 (DECLARED SIMULATED NORMAL POND) -->
-              <div class="r1-pond-column" id="r1Pond2Col">
-                <div class="r1-pond-head">
-                  <div>
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                      <span class="r1-pond-tag tag-sim">SIMULATED • DECLARED</span>
-                      <span class="r1-source-pill" id="r1P2Source">Backend Sim</span>
-                    </div>
-                    <h3 class="r1-pond-title mt-1 mb-0">Pond 2 — Simulated Normal Pond</h3>
-                  </div>
-                  <div class="r1-time-box text-end">
-                    <div class="r1-time-ago" id="r1P2Ago">Live</div>
-                    <div class="r1-timestamp" id="r1P2Timestamp">--</div>
-                  </div>
-                </div>
-
-                <div class="health-banner r1-pond-banner" id="r1P2Banner">
-                  <div class="health-left">
-                    <div class="health-shield" id="r1P2Shield">
-                      <i data-lucide="shield-check" style="width:22px;height:22px;"></i>
-                    </div>
-                    <div>
-                      <div class="health-title" id="r1P2BannerTitle">All Systems Optimal</div>
-                      <div class="health-sub" id="r1P2BannerSub">All 5 simulated channels remain well inside safe thresholds.</div>
-                    </div>
-                  </div>
-                  <span class="r1-status-pill status-ok" id="r1P2StatusPill">OPTIMAL</span>
-                </div>
-
-                <div class="r1-kpi-grid" id="r1P2KpiGrid">
-                  <!-- Temp -->
-                  <div class="sensor-card card-temp r1-mini-card">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-temp"><i data-lucide="thermometer" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Temperature <span class="r1-ch-badge ok" id="r1P2BadgeTemp">OK</span></div>
-                        <div class="sensor-value"><span id="r1P2ValTemp">--</span> <span class="sensor-unit">°C</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P2RangeTemp">Safe: 25 – 32 °C</div>
-                  </div>
-                  <!-- pH -->
-                  <div class="sensor-card card-ph r1-mini-card">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-ph"><i data-lucide="droplet" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">pH Level <span class="r1-ch-badge ok" id="r1P2BadgePh">OK</span></div>
-                        <div class="sensor-value"><span id="r1P2ValPh">--</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P2RangePh">Safe: 7.4 – 8.6</div>
-                  </div>
-                  <!-- TDS -->
-                  <div class="sensor-card card-tds r1-mini-card">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-tds"><i data-lucide="waves" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Salinity / TDS <span class="r1-ch-badge ok" id="r1P2BadgeTds">OK</span></div>
-                        <div class="sensor-value"><span id="r1P2ValTds">--</span> <span class="sensor-unit">ppt</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P2RangeTds">Safe: 10 – 28 ppt</div>
-                  </div>
-                  <!-- Turbidity -->
-                  <div class="sensor-card card-turb r1-mini-card">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-turb"><i data-lucide="sun" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Turbidity <span class="r1-ch-badge ok" id="r1P2BadgeTurb">OK</span></div>
-                        <div class="sensor-value"><span id="r1P2ValTurb">--</span> <span class="sensor-unit">NTU</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P2RangeTurb">Safe: 15 – 70 NTU</div>
-                  </div>
-                  <!-- DO -->
-                  <div class="sensor-card card-do r1-mini-card r1-mini-card-wide">
-                    <div class="sensor-top">
-                      <div class="sensor-icon-ring ring-do"><i data-lucide="wind" style="width:18px;height:18px;"></i></div>
-                      <div class="sensor-meta">
-                        <div class="sensor-label">Dissolved O₂ (DO) <span class="r1-ch-badge ok" id="r1P2BadgeDo">OK</span></div>
-                        <div class="sensor-value"><span id="r1P2ValDo">--</span> <span class="sensor-unit">mg/L</span></div>
-                      </div>
-                    </div>
-                    <div class="sensor-range-pill" id="r1P2RangeDo">Safe: 5.0 – 9.5 mg/L</div>
-                  </div>
-                </div>
-
-                <div class="r1-alert-log-box mt-3">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <strong class="small" style="color:#0C3B22;">Pond 2 Reference Status</strong>
-                    <span class="badge rounded-pill text-bg-success">Normal Baseline</span>
-                  </div>
-                  <div class="text-muted small">
-                    Declared simulated healthy pond refreshed automatically by the backend (&le; 60s cadence) for side-by-side comparison with the live ESP32 hardware pond.
-                  </div>
-                </div>
-              </div>
+                <div class="r4-result-console" id="r4RbacTestResult">Click any test button above to inspect the live server HTTP response.</div>
+              </article>
             </div>
-          </div>
 
-          <!-- R2 PANEL: POLISHED CHATGPT LAYOUT WIRED TO LIVE BACKEND -->
-          <div class="req-panel" id="reqPanel-R2">
-            <div class="pond-r2-page">
-              <header class="r2-hero">
-                <div class="r2-hero-content">
-                  <span class="r2-pill">MC-2 • TRUST-AWARE FAULT ISOLATION + ML CLASSIFICATION</span>
-                  <h2>R2 — Sensor Fault vs. Real Pond Anomaly</h2>
-                  <p class="r2-subtitle">Separates stuck, drifting, and spiking sensor faults from real biological pond crises.</p>
+            <div class="r4-grid-2col mt-3">
+              <!-- Card 3: Rate Limiter (429) Demo -->
+              <article class="r4-card">
+                <div class="r4-card-head">
+                  <h3>⚡ Sliding-Window Rate Limiter (429)</h3>
+                  <span class="r4-mini-tag">Bucket: 6 req / 30s</span>
                 </div>
-                <div class="r2-hero-right">
-                  <div class="r2-top-right">
-                    <span class="r2-live-badge badge-normal" id="r2LiveBadge">WAITING</span>
-                    <span class="r2-hero-ts" id="r2HeroTimestamp">--</span>
-                  </div>
-                  <div class="r2-hero-3d-orb" aria-hidden="true">
-                    <div class="r2-orb-ring r2-orb-ring-1"></div>
-                    <div class="r2-orb-ring r2-orb-ring-2"></div>
-                    <div class="r2-orb-core">
-                      <span class="r2-orb-shine"></span>
-                      <span class="r2-orb-wave"></span>
-                      <span class="r2-orb-icon">🌊</span>
-                    </div>
-                  </div>
+                <p class="small text-muted mb-2">Main API routes enforce sliding-window IP limits. Trigger an 8-request burst to observe real HTTP <code>429 Too Many Requests</code> throttling:</p>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  <button type="button" class="r4-btn r4-btn-warn" id="r4BurstTestBtn">⚡ Burst 8 Requests (Trigger 429)</button>
+                  <button type="button" class="r4-btn r4-btn-ghost" id="r4ResetRateBtn">♻️ Reset Limiter (Admin Only)</button>
                 </div>
-                <svg class="r2-hero-wave" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 24 C220 4, 420 42, 650 20 C880 -2, 1040 36, 1200 18 L1200 46 L0 46 Z" fill="rgba(255,255,255,0.45)"/>
-                  <path d="M0 32 C260 12, 520 44, 780 24 C980 10, 1100 32, 1200 26 L1200 46 L0 46 Z" fill="rgba(244,246,240,0.88)"/>
-                </svg>
-              </header>
+                <div class="r4-result-console" id="r4BurstResult">Ready — burst probe limit is 6 requests per 30 seconds.</div>
+              </article>
 
-              <!-- LIVE FAULT / ANOMALY BANNER + DEMO INJECTOR -->
-              <section class="r2-fault-banner" id="r2StatusBox">
-                <div class="r2-3d-shield-badge">
-                  <div class="r2-warning" id="r2BannerIcon">🛡️</div>
+              <!-- Card 4: Secrets & Password Protection -->
+              <article class="r4-card">
+                <div class="r4-card-head">
+                  <h3>🔒 Credential &amp; Farm Data Protection</h3>
+                  <span class="r4-mini-tag">Zero Plaintext Secrets</span>
                 </div>
-                <div class="r2-fault-copy">
-                  <h3 id="r2StatusLabel">Awaiting Telemetry or Demo Injection</h3>
-                  <p id="r2StatusReason">Inject a fault/anomaly below or stream live ESP32 data to view Sensor Fault vs. Pond Problem separation.</p>
-                  <div class="r2-reading-meta" id="r2BannerMeta">Sensor: --</div>
-                </div>
-                <div class="r2-vline"></div>
-                <div class="r2-subtype">
-                  <span>Subtype:</span>
-                  <span class="r2-tag" id="r2StatusSubtype">--</span>
-                </div>
-                <div class="r2-vline"></div>
-                <div class="r2-trust">
-                  <span>Trust Score:</span>
-                  <div class="r2-gauge" id="r2TrustGauge" style="--trust-pct: 0;">
-                    <span id="r2TrustScore">--</span>
-                  </div>
-                </div>
-                <div class="r2-injects">
-                  <span class="r2-inject-label">⚙ MC-2 Demo Inject:</span>
-                  <button type="button" class="r2-btn r2-amber" data-r2-inject="stuck">Ⅱ Inject Stuck Fault</button>
-                  <button type="button" class="r2-btn r2-amber" data-r2-inject="drifting">〰 Inject Drift Fault</button>
-                  <button type="button" class="r2-btn r2-amber" data-r2-inject="spiking">ϟ Inject Spike Fault</button>
-                  <button type="button" class="r2-btn r2-red" data-r2-inject="night_do_crash">☾ Inject Night DO Crash</button>
-                  <button type="button" class="r2-btn r2-red" data-r2-inject="algal_bloom">✿ Inject Algal Bloom</button>
-                  <button type="button" class="r2-btn r2-green" data-r2-inject="reset">⟳ Reset Normal</button>
-                </div>
-              </section>
-
-              <!-- TWO-COLUMN ANALYTICS PANELS -->
-              <section class="r2-panels">
-                <!-- LEFT: 20 FAULTS + 20 ANOMALIES BENCHMARK -->
-                <article class="r2-panel">
-                  <div class="r2-panel-head">
-                    <span class="r2-head-icon">📊</span>
-                    <div>
-                      <h3>20 Faults + 20 Anomalies Benchmark</h3>
-                      <p>Evaluates scikit-learn + Trust Gate (&ge; 80% per-class accuracy)</p>
-                    </div>
-                    <button type="button" class="r2-head-action" id="r2RunBenchmarkBtn">Run 20+20 Test Stream ▶</button>
-                  </div>
-                  <div class="r2-panel-body">
-                    <div class="r2-live-telemetry-strip" id="r2LiveLeftStrip">
-                      <div><span>Live DO</span><strong id="r2LiveLeftDo">--</strong></div>
-                      <div><span>Live ML Diagnosis</span><strong id="r2LiveLeftMl">Waiting…</strong></div>
-                      <div><span>Risk / Trust</span><strong id="r2LiveLeftRisk">--</strong></div>
-                    </div>
-                    <div class="r2-metrics" id="r2BenchKpis">
-                      <div class="r2-metric">
-                        <span class="r2-symbol">✔</span>
-                        <div><small>Binary Acc</small><strong id="r2BinAcc">--</strong></div>
-                      </div>
-                      <div class="r2-metric">
-                        <span class="r2-symbol">🏆</span>
-                        <div><small>4-Class Acc</small><strong id="r2DetAcc">--</strong></div>
-                      </div>
-                      <div class="r2-metric">
-                        <span class="r2-symbol">⬟</span>
-                        <div><small>&ge; 80% Rule</small><strong id="r2Pass80">--</strong></div>
-                      </div>
-                    </div>
-                    <div id="r2BenchReportArea">
-                      <div class="text-muted small py-2">
-                        Click <strong>Run 20+20 Test Stream ▶</strong> to execute 20 injected faults (stuck, drift, spike) and 20 real pond anomalies and compute the measured classification report &amp; confusion matrix.
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <!-- RIGHT: NIGHTTIME DO CRASH PREDICTOR -->
-                <article class="r2-panel">
-                  <div class="r2-panel-head">
-                    <span class="r2-head-icon">☾</span>
-                    <div>
-                      <h3>Live DO &amp; Crash Predictor (1–2h Ahead)</h3>
-                      <p>Real-time DO trajectory &amp; crash lead time from live sensor stream</p>
-                    </div>
-                    <button type="button" class="r2-head-action" id="r2PredictDoBtn">⌁ Predict Nighttime DO Crash</button>
-                  </div>
-                  <div class="r2-panel-body">
-                    <div class="r2-forecast-stats" id="r2LeadCallout">
-                      <div>
-                        <span class="r2-stat-icon">◷</span>
-                        <div>
-                          <small>Reported Lead Time</small>
-                          <strong id="r2LeadTimeVal">--</strong>
-                        </div>
-                      </div>
-                      <div>
-                        <span class="r2-stat-icon">💧</span>
-                        <div>
-                          <small>Current DO (mg/L)</small>
-                          <strong id="r2LeadCurrentDo">--</strong>
-                          <em>Safe Floor: <span id="r2LeadSafeDo">--</span></em>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="r2-status-line">
-                      <span class="r2-ok-dot">●</span>
-                      <span id="r2LeadSummary">Click <strong>Predict Nighttime DO Crash</strong> to calculate forecast trajectory and lead time.</span>
-                    </div>
-                    <div class="r2-chart-wrap r2-liquid-chart-stage">
-                      <div class="r2-liquid-backdrop" aria-hidden="true">
-                        <span class="r2-bubble r2-b1"></span>
-                        <span class="r2-bubble r2-b2"></span>
-                        <span class="r2-bubble r2-b3"></span>
-                        <span class="r2-bubble r2-b4"></span>
-                        <span class="r2-bubble r2-b5"></span>
-                        <span class="r2-bubble r2-b6"></span>
-                        <svg class="r2-chart-wave r2-chart-wave-back" viewBox="0 0 1200 120" preserveAspectRatio="none">
-                          <path d="M0 44 C150 16, 300 72, 450 44 C600 16, 750 72, 900 44 C1050 16, 1125 60, 1200 44 L1200 120 L0 120 Z" fill="rgba(20, 184, 166, 0.22)"/>
-                        </svg>
-                        <svg class="r2-chart-wave r2-chart-wave-front" viewBox="0 0 1200 120" preserveAspectRatio="none">
-                          <path d="M0 58 C180 82, 340 28, 520 58 C700 86, 860 32, 1040 58 C1120 70, 1160 54, 1200 58 L1200 120 L0 120 Z" fill="rgba(6, 182, 212, 0.20)"/>
-                        </svg>
-                      </div>
-                      <canvas id="r2DoChart"></canvas>
-                    </div>
-                  </div>
-                </article>
-              </section>
-
-              <!-- BOTTOM: CLASSIFIED ALERTS FEED -->
-              <section class="r2-alerts">
-                <div class="r2-alerts-head">
-                  <span style="font-size:20px">🔔</span>
-                  <h3>Classified Alerts (Sensor Fault vs. Pond Problem)</h3>
-                  <span class="r2-logged" id="r2AlertLogCount">0 logged</span>
-                </div>
-                <div id="r2AlertLogList" class="r2-alert-rows-wrap">
-                  <div class="text-muted small p-3">No faults or pond anomalies logged yet. Inject a fault or anomaly above to see explicit classification reasons.</div>
-                </div>
-              </section>
+                <ul class="r4-sec-checklist">
+                  <li><strong>Salted Password Hashes:</strong> SQLite <code>users</code> stores <code>pbkdf2_sha256</code> (240,000 rounds + 16-byte CSPRNG salt).</li>
+                  <li><strong>Signed Sessions:</strong> HS256 JWT stored in <code>HttpOnly; SameSite=Lax</code> cookie + env secret (<code>.env</code>).</li>
+                  <li><strong>Masked API Keys:</strong> Gemini, Telegram &amp; WhatsApp secrets are never exposed in responses or audit logs.</li>
+                </ul>
+              </article>
             </div>
+
+            <!-- Bottom: Admin-Only Audit Trail Table -->
+            <article class="r4-card mt-3" id="r4AuditCard">
+              <div class="r4-card-head">
+                <h3>📜 Critical Action Audit Log (Admin Role Only)</h3>
+                <button type="button" class="r4-btn r4-btn-primary" id="r4RefreshAuditBtn">Refresh Audit Log</button>
+              </div>
+              <div id="r4AuditStatusBanner" class="r4-audit-banner">Loading audit trail...</div>
+              <div class="table-responsive r4-audit-table-wrap">
+                <table class="table table-sm r4-audit-table mb-0">
+                  <thead>
+                    <tr>
+                      <th>Time (UTC)</th>
+                      <th>User</th>
+                      <th>Role</th>
+                      <th>Action</th>
+                      <th>Endpoint</th>
+                      <th>HTTP</th>
+                      <th>Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody id="r4AuditTableBody"></tbody>
+                </table>
+              </div>
+            </article>
           </div>
         </section>
       </main>
@@ -2669,13 +2571,82 @@
     </div>
   </div>
 
-  <!-- Logout Modal (In-page, zero-dependency, sandbox-safe) -->
-  <div id="logoutModal" style="display:none;position:fixed;inset:0;z-index:1060;background:rgba(5,22,13,0.52);align-items:center;justify-content:center;padding:16px;" aria-hidden="true">
-    <div style="background:#fff;border-radius:18px;max-width:320px;width:100%;padding:24px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.2);">
-      <div class="mb-2 text-success"><i data-lucide="log-out" style="width:32px;height:32px;"></i></div>
+  <!-- R5 FIRST-RUN REPLAYABLE 4-STEP ONBOARDING MODAL -->
+  <div id="r5OnboardingModal" class="r5-onboard-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="r5OnboardTitle" aria-hidden="true">
+    <div class="r5-onboard-card">
+      <div class="r5-onboard-top">
+        <span class="r5-onboard-badge" id="r5OnboardBadge">STEP 1 OF 4</span>
+        <button type="button" class="r5-onboard-close" id="r5OnboardCloseBtn" aria-label="Close onboarding tour">✕</button>
+      </div>
+      <div class="pp-lang-switch mb-2" role="group" aria-label="Onboarding Language">
+        <button type="button" class="pp-lang-btn active" data-global-lang="en">EN</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="te">తెలుగు</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="hi">हिन्दी</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="ta">தமிழ்</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="kn">ಕನ್ನಡ</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="ml">മലയാളം</button>
+        <button type="button" class="pp-lang-btn" data-global-lang="bn">বাংলা</button>
+      </div>
+      <h2 id="r5OnboardTitle">Welcome to PondProof AI</h2>
+      <p id="r5OnboardBody" class="r5-onboard-body"></p>
+      <div id="r5OnboardTip" class="r5-onboard-tip"></div>
+      <div id="r5OnboardDots" class="r5-onboard-dots" aria-hidden="true"></div>
+      <div class="r5-onboard-actions">
+        <button type="button" class="r4-btn r4-btn-ghost" id="r5OnboardSpeakBtn">🔊 Read Aloud</button>
+        <div class="d-flex gap-2">
+          <button type="button" class="r4-btn r4-btn-ghost" id="r5OnboardPrevBtn">← Back</button>
+          <button type="button" class="r4-btn r4-btn-primary" id="r5OnboardNextBtn">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smooth Realistic Underwater Transition Overlay (Login / Logout) -->
+  <div id="aquaAuthTransition" class="aqua-auth-transition" aria-hidden="true">
+    <img src="assets/pond-underwater.jpg" alt="" class="aqua-trans-photo" />
+    <div class="aqua-caustic-rays" aria-hidden="true">
+      <span class="caustic-beam cb-1"></span>
+      <span class="caustic-beam cb-2"></span>
+    </div>
+    <div class="aqua-trans-waves">
+      <svg class="water-wave water-wave-back" viewBox="0 0 1200 160" preserveAspectRatio="none">
+        <path d="M0 54 C160 12, 320 96, 480 54 C640 12, 800 96, 960 54 C1080 22, 1140 76, 1200 54 L1200 160 L0 160 Z" fill="#2dd4bf" fill-opacity="0.24"/>
+      </svg>
+      <svg class="water-wave water-wave-front" viewBox="0 0 1200 160" preserveAspectRatio="none">
+        <path d="M0 78 C180 116, 360 36, 540 78 C720 118, 900 40, 1080 78 C1140 92, 1170 68, 1200 78 L1200 160 L0 160 Z" fill="#10b981" fill-opacity="0.30"/>
+      </svg>
+    </div>
+    <div class="aqua-trans-card">
+      <div class="aqua-trans-orb-wrap">
+        <span class="aqua-ripple-ring r1"></span>
+        <span class="aqua-ripple-ring r2"></span>
+        <div class="aqua-trans-orb">
+          <img src="static/images/pondproof-logo.png" alt="PondProof AI" />
+        </div>
+      </div>
+      <h3 id="aquaTransTitle">Connecting to PondProof AI</h3>
+      <p id="aquaTransSub">Syncing live 5-probe telemetry &amp; AI pond guard…</p>
+      <div class="aqua-trans-progress"><span class="aqua-trans-progress-bar"></span></div>
+    </div>
+  </div>
+
+  <!-- Logout Modal (In-page, zero-dependency, realistic water glass theme) -->
+  <div id="logoutModal" class="pp-logout-backdrop" style="display:none;" aria-hidden="true">
+    <div class="pp-logout-card">
+      <div class="pp-logout-water" aria-hidden="true">
+        <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+          <path d="M0 24 C75 8,75 8,150 24 C225 40,225 40,300 24 C375 8,375 8,450 24 C525 40,525 40,600 24 L600 64 L0 64 Z" fill="#34D399" fill-opacity="0.28"/>
+        </svg>
+        <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+          <path d="M0 34 C75 46,75 46,150 34 C225 22,225 22,300 34 C375 46,375 46,450 34 C525 22,525 22,600 34 L600 64 L0 64 Z" fill="#0EA5A4" fill-opacity="0.24"/>
+        </svg>
+      </div>
+      <div class="pp-logout-3d-badge">
+        <i data-lucide="droplets" style="width:24px;height:24px;color:#0f766e;"></i>
+      </div>
       <h5 class="fw-bold mb-1" style="color:#0C3B22;">Sign out of PondProof AI?</h5>
-      <p class="small text-muted mb-3">You are currently viewing the frontend UI demonstration.</p>
-      <div class="d-flex gap-2 justify-content-center">
+      <p class="small text-muted mb-3">Pond Guard telemetry keeps monitoring in the background.</p>
+      <div class="d-flex gap-2 justify-content-center" style="position:relative;z-index:2;">
         <button type="button" class="btn btn-light rounded-pill px-3" id="cancelLogoutBtn">Stay</button>
         <button type="button" class="btn btn-success rounded-pill px-3" id="confirmLogoutBtn">Confirm</button>
       </div>
@@ -2684,6 +2655,7 @@
   <!-- Live Threshold & Automation Toast Notifications -->
   <div id="pondToastContainer" class="pond-toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="app.js?v=pond18"></script>
+  <script src="i18n_r5.js?v=pond5"></script>
+  <script src="app.js?v=pond33"></script>
 </body>
 </html>
