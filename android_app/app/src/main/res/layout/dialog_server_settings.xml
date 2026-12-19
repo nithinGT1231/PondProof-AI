@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Laptop Server URL (Same Wi-Fi / Hotspot)"
+        android:textColor="#064E3B"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/dialogServerUrlInput"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_emergency_chip"
+        android:hint="http://192.168.1.100:8000"
+        android:importantForAutofill="no"
+        android:inputType="textUri"
+        android:paddingHorizontal="12dp"
+        android:singleLine="true"
+        android:textColor="#0F172A"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Tip: Check the Mobile LAN URL printed in your laptop terminal (port 8000)."
+        android:textColor="#475569"
+        android:textSize="11.5sp" />
+
+    <Button
+        android:id="@+id/dialogTestSirenBtn"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="14dp"
+        android:backgroundTint="#DC2626"
+        android:text="Test Blinking Alert &amp; Siren"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
+
+</LinearLayout>

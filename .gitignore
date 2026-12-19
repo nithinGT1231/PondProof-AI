@@ -1,0 +1,27 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets & runtime SQLite database (contains saved API keys/tokens)
+.env
+data/pondproof.db
+
+# Distribution archives & logs
+*.zip
+*.log
+
+# Android / Gradle build outputs
+android_app/.gradle/
+android_app/.idea/
+android_app/local.properties
+android_app/build/
+android_app/app/build/
+*.apk
+*.aab

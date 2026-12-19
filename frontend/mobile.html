@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PONDPROOF AI — Mobile Sensor Levers</title>
+  <style>
+    :root {
+      --bg-top: #072919;
+      --bg-mid: #0c3b24;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --teal: #0d9488;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --ink: #0f172a;
+      --muted: #475569;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 36%, #e7f3ee 36.1%, #f4faf7 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 14px 14px 36px;
+      touch-action: pan-y;
+    }
+
+    .mobile-shell {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .top-header {
+      color: #ffffff;
+      padding: 6px 4px 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-left img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 3px;
+    }
+
+    .brand-left h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-left small {
+      display: block;
+      font-size: 0.72rem;
+      color: rgba(214, 245, 226, 0.85);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(167, 243, 208, 0.35);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #ecfdf5;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    }
+
+    .sync-dot.sending {
+      background: #fbbf24;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3);
+    }
+
+    .sync-dot.offline {
+      background: #ef4444;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .top-btn {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.32);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-reset {
+      background: rgba(248, 113, 113, 0.2);
+      color: #fee2e2;
+      border: 1px solid rgba(252, 165, 165, 0.35);
+      flex: 0.65;
+    }
+
+    /* Lever Card Stack */
+    .levers-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .lever-card {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 22px rgba(10, 42, 26, 0.09);
+      border: 1px solid #d9ece4;
+    }
+
+    .lever-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lever-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .lever-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      background: #ecfdf5;
+    }
+
+    .lever-title strong {
+      display: block;
+      font-size: 0.94rem;
+      color: var(--ink);
+    }
+
+    .lever-title span {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .lever-readout-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lever-val {
+      font-size: 1.24rem;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lever-unit {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .led-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .led-GREEN { background: #dcfce7; color: #15803d; }
+    .led-AMBER { background: #fef3c7; color: #b45309; }
+    .led-RED, .led-BLINK_RED { background: #fee2e2; color: #b91c1c; }
+
+    /* Tactile Lever Slider Row */
+    .lever-control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nudge-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nudge-btn:active {
+      background: #dcfce7;
+      border-color: #10b981;
+      transform: scale(0.95);
+    }
+
+    .slider-wrap {
+      position: relative;
+      flex: 1;
+      height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .safe-zone-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .safe-zone-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.35), rgba(52, 211, 153, 0.45));
+      border-radius: 999px;
+    }
+
+    input[type="range"].lever-range {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      margin: 0;
+      touch-action: none;
+      z-index: 2;
+    }
+
+    input[type="range"].lever-range::-webkit-slider-runnable-track {
+      height: 12px;
+      background: transparent;
+      border-radius: 999px;
+    }
+
+    input[type="range"].lever-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      margin-top: -11px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff 0%, #d1fae5 100%);
+      border: 3px solid #0d9488;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"].lever-range::-moz-range-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff 0%, #d1fae5 100%);
+      border: 3px solid #0d9488;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+      cursor: pointer;
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #64748b;
+      margin-top: 2px;
+      padding: 0 48px;
+    }
+
+    /* Context Strip */
+    .context-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      border: 1px solid #d9ece4;
+      box-shadow: 0 6px 18px rgba(10, 42, 26, 0.06);
+      margin-bottom: 14px;
+    }
+
+    .context-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ctx-grid {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .ctx-chip {
+      flex: 1;
+      min-width: 78px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .ctx-chip.active {
+      background: #0d9488;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+
+    /* Live AI Suggestions Card on Mobile */
+    .ai-result-card {
+      background: linear-gradient(160deg, #0d3b32 0%, #124e43 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(10, 42, 30, 0.22);
+    }
+
+    .ai-res-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .ai-res-head strong {
+      font-size: 0.98rem;
+      color: #a7f3d0;
+    }
+
+    .risk-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .risk-CRITICAL, .risk-SENSOR_FAULT { background: #dc2626; }
+    .risk-ELEVATED { background: #d97706; }
+    .risk-WATCH { background: #0284c7; }
+    .risk-NORMAL { background: #16a34a; }
+
+    .ai-summary {
+      margin: 0 0 10px 0;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: rgba(236, 253, 245, 0.9);
+    }
+
+    .ai-sug-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: #ecfdf5;
+    }
+
+    .ai-sug-list li {
+      margin-bottom: 5px;
+    }
+
+    /* Mobile Pond Doctor & Voice Co-Pilot */
+    .mob-voice-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .mob-voice-sel {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(167, 243, 208, 0.35);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .mob-voice-sel option { color: #0f172a; background: #ffffff; }
+    .mob-voice-btn {
+      flex: 1;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      background: rgba(16, 185, 129, 0.25);
+      color: #ecfdf5;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mob-doctor-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 15px 16px;
+      border: 1px solid #d9ece4;
+      box-shadow: 0 8px 22px rgba(10, 42, 26, 0.08);
+      margin-top: 14px;
+    }
+    .mob-cam-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .mob-doc-stage {
+      position: relative;
+      width: 100%;
+      max-width: 260px;
+      aspect-ratio: 1 / 1;
+      margin: 8px auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      display: none;
+    }
+    .mob-doc-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mob-doc-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+    }
+    .mob-doc-grid.hidden-grid { opacity: 0; pointer-events: none; }
+    .mob-doc-cell { border: 1px solid rgba(255, 255, 255, 0.14); }
+
+    /* Ordered Pond Doctor Mobile Cards */
+    .mob-pd-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .mob-pd-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 15px 16px;
+      border: 1px solid #d9ece4;
+      box-shadow: 0 8px 22px rgba(10, 42, 26, 0.08);
+    }
+    .mob-pd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+    .mob-pd-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .mob-score-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .mob-score-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: conic-gradient(#27ad59 85%, #e7edf0 0);
+      position: relative;
+    }
+    .mob-score-ring::after {
+      content: "";
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+    }
+    .mob-score-val {
+      position: relative;
+      z-index: 1;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .mob-cond-pill {
+      margin-top: 10px;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #ebf9ef;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .mob-cond-pill.cond-warn {
+      background: #fff7ed;
+      color: #9a3412;
+      border-color: #fed7aa;
+    }
+    .mob-cond-pill.cond-alert {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .mob-pd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mob-pd-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #1e293b;
+    }
+    .mob-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: 800;
+      font-size: 0.74rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mob-metric-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+    }
+    .mob-metric-val {
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    .mob-metric-st {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .mob-metric-st.alert {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    @keyframes mobScanSweep {
+      0% { top: 6%; opacity: 0.92; }
+      50% { top: 86%; opacity: 1; }
+      100% { top: 6%; opacity: 0.92; }
+    }
+    @keyframes mobGridPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.78; }
+    }
+    .mob-doc-stage.is-scanning {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 8px 22px rgba(13, 148, 136, 0.24);
+    }
+    .mob-scan-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: radial-gradient(circle at center, rgba(6, 78, 59, 0.12) 0%, rgba(4, 47, 46, 0.48) 100%);
+      display: none;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .mob-scan-overlay.active { display: block; }
+    .mob-scan-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(52, 211, 153, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(52, 211, 153, 0.28) 1px, transparent 1px);
+      background-size: 12.5% 12.5%;
+      animation: mobGridPulse 1.2s ease-in-out infinite;
+    }
+    .mob-scan-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent 0%, #34d399 20%, #a7f3d0 50%, #34d399 80%, transparent 100%);
+      box-shadow: 0 0 14px 4px rgba(52, 211, 153, 0.72);
+      animation: mobScanSweep 1.3s ease-in-out infinite;
+    }
+    .mob-scan-hud {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(6, 36, 25, 0.88);
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      border-radius: 9px;
+      padding: 6px 8px;
+    }
+    .mob-scan-phase {
+      color: #ecfdf5;
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mob-scan-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .mob-scan-fill {
+      width: 15%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #6ee7b7);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-shell">
+    <header class="top-header">
+      <div class="brand-row">
+        <div class="brand-left">
+          <img src="/static/images/pondproof-logo.png" alt="PondProof AI" />
+          <div>
+            <h1>Mobile Sensor Levers</h1>
+            <small id="mobSpeciesSubtitle">Streams live to Dashboard • Calibrated: Whiteleg Shrimp</small>
+          </div>
+        </div>
+        <div class="sync-pill">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">Connected</span>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <button type="button" class="top-btn btn-send" id="pushNowBtn">⚡ Send Live Reading</button>
+        <a href="/" class="top-btn btn-ghost">📊 Open Dashboard</a>
+        <button type="button" class="top-btn btn-reset" id="resetBtn">↺ Clear</button>
+      </div>
+    </header>
+
+    <!-- 5 Mobile Lever Sliders -->
+    <main class="levers-stack" id="leversStack">
+      <!-- 1. Temperature -->
+      <section class="lever-card">
+        <div class="lever-head">
+          <div class="lever-title">
+            <span class="lever-ico">🌡️</span>
+            <div>
+              <strong>Water Temperature</strong>
+              <span id="ideal_temp_c">Ideal: 25.0 – 32.0 °C</span>
+            </div>
+          </div>
+          <div class="lever-readout-wrap">
+            <div><span class="lever-val" id="val_temp_c">28.0</span> <span class="lever-unit">°C</span></div>
+            <span class="led-pill" id="led_temp_c">WAIT</span>
+          </div>
+        </div>
+        <div class="lever-control-row">
+          <button type="button" class="nudge-btn" data-key="temp_c" data-step="-0.5">−</button>
+          <div class="slider-wrap">
+            <div class="safe-zone-track">
+              <div class="safe-zone-band" id="band_temp_c" style="left: 37.0%; width: 25.9%;"></div>
+            </div>
+            <input type="range" class="lever-range" id="rng_temp_c" min="15" max="42" step="0.1" value="28.0" data-key="temp_c" data-dec="1" />
+          </div>
+          <button type="button" class="nudge-btn" data-key="temp_c" data-step="0.5">+</button>
+        </div>
+        <div class="scale-labels" id="scale_temp_c"><span>15 °C</span><span>25–32 Optimal</span><span>42 °C</span></div>
+      </section>
+
+      <!-- 2. pH Level -->
+      <section class="lever-card">
+        <div class="lever-head">
+          <div class="lever-title">
+            <span class="lever-ico">💧</span>
+            <div>
+              <strong>Pond pH Level</strong>
+              <span id="ideal_ph">Ideal: 7.40 – 8.60</span>
+            </div>
+          </div>
+          <div class="lever-readout-wrap">
+            <div><span class="lever-val" id="val_ph">7.80</span> <span class="lever-unit">pH</span></div>
+            <span class="led-pill" id="led_ph">WAIT</span>
+          </div>
+        </div>
+        <div class="lever-control-row">
+          <button type="button" class="nudge-btn" data-key="ph" data-step="-0.1">−</button>
+          <div class="slider-wrap">
+            <div class="safe-zone-track">
+              <div class="safe-zone-band" id="band_ph" style="left: 48.6%; width: 17.1%;"></div>
+            </div>
+            <input type="range" class="lever-range" id="rng_ph" min="4.0" max="11.0" step="0.05" value="7.80" data-key="ph" data-dec="2" />
+          </div>
+          <button type="button" class="nudge-btn" data-key="ph" data-step="0.1">+</button>
+        </div>
+        <div class="scale-labels" id="scale_ph"><span>4.0</span><span>7.4–8.6 Optimal</span><span>11.0</span></div>
+      </section>
+
+      <!-- 3. Salinity / TDS -->
+      <section class="lever-card">
+        <div class="lever-head">
+          <div class="lever-title">
+            <span class="lever-ico">🌊</span>
+            <div>
+              <strong>Salinity / TDS</strong>
+              <span id="ideal_tds_ppt">Ideal: 10.0 – 28.0 ppt</span>
+            </div>
+          </div>
+          <div class="lever-readout-wrap">
+            <div><span class="lever-val" id="val_tds_ppt">18.0</span> <span class="lever-unit">ppt</span></div>
+            <span class="led-pill" id="led_tds_ppt">WAIT</span>
+          </div>
+        </div>
+        <div class="lever-control-row">
+          <button type="button" class="nudge-btn" data-key="tds_ppt" data-step="-0.5">−</button>
+          <div class="slider-wrap">
+            <div class="safe-zone-track">
+              <div class="safe-zone-band" id="band_tds_ppt" style="left: 25.0%; width: 45.0%;"></div>
+            </div>
+            <input type="range" class="lever-range" id="rng_tds_ppt" min="0" max="40" step="0.2" value="18.0" data-key="tds_ppt" data-dec="1" />
+          </div>
+          <button type="button" class="nudge-btn" data-key="tds_ppt" data-step="0.5">+</button>
+        </div>
+        <div class="scale-labels" id="scale_tds_ppt"><span>0 ppt</span><span>10–28 Optimal</span><span>40 ppt</span></div>
+      </section>
+
+      <!-- 4. Turbidity -->
+      <section class="lever-card">
+        <div class="lever-head">
+          <div class="lever-title">
+            <span class="lever-ico">☀️</span>
+            <div>
+              <strong>Water Turbidity</strong>
+              <span id="ideal_turbidity_ntu">Ideal: 15 – 70 NTU</span>
+            </div>
+          </div>
+          <div class="lever-readout-wrap">
+            <div><span class="lever-val" id="val_turbidity_ntu">35.0</span> <span class="lever-unit">NTU</span></div>
+            <span class="led-pill" id="led_turbidity_ntu">WAIT</span>
+          </div>
+        </div>
+        <div class="lever-control-row">
+          <button type="button" class="nudge-btn" data-key="turbidity_ntu" data-step="-5">−</button>
+          <div class="slider-wrap">
+            <div class="safe-zone-track">
+              <div class="safe-zone-band" id="band_turbidity_ntu" style="left: 4.3%; width: 15.7%;"></div>
+            </div>
+            <input type="range" class="lever-range" id="rng_turbidity_ntu" min="0" max="350" step="1" value="35" data-key="turbidity_ntu" data-dec="1" />
+          </div>
+          <button type="button" class="nudge-btn" data-key="turbidity_ntu" data-step="5">+</button>
+        </div>
+        <div class="scale-labels" id="scale_turbidity_ntu"><span>0 NTU</span><span>15–70 Optimal</span><span>350 NTU</span></div>
+      </section>
+
+      <!-- 5. Dissolved Oxygen -->
+      <section class="lever-card">
+        <div class="lever-head">
+          <div class="lever-title">
+            <span class="lever-ico">🫧</span>
+            <div>
+              <strong>Dissolved Oxygen (DO)</strong>
+              <span id="ideal_do_mg_l">Ideal: 5.0 – 9.5 mg/L</span>
+            </div>
+          </div>
+          <div class="lever-readout-wrap">
+            <div><span class="lever-val" id="val_do_mg_l">6.5</span> <span class="lever-unit">mg/L</span></div>
+            <span class="led-pill" id="led_do_mg_l">WAIT</span>
+          </div>
+        </div>
+        <div class="lever-control-row">
+          <button type="button" class="nudge-btn" data-key="do_mg_l" data-step="-0.2">−</button>
+          <div class="slider-wrap">
+            <div class="safe-zone-track">
+              <div class="safe-zone-band" id="band_do_mg_l" style="left: 41.7%; width: 37.5%;"></div>
+            </div>
+            <input type="range" class="lever-range" id="rng_do_mg_l" min="0" max="12" step="0.1" value="6.5" data-key="do_mg_l" data-dec="1" />
+          </div>
+          <button type="button" class="nudge-btn" data-key="do_mg_l" data-step="0.2">+</button>
+        </div>
+        <div class="scale-labels" id="scale_do_mg_l"><span>0 mg/L</span><span>5–9.5 Optimal</span><span>12 mg/L</span></div>
+      </section>
+    </main>
+
+    <!-- Pond Context (Day/Night & Aerator State) -->
+    <section class="context-card">
+      <div class="context-title">
+        <span>Pond Environment Context</span>
+        <span id="lastSentClock" style="font-weight:600;color:#0d9488;">Ready</span>
+      </div>
+      <div class="ctx-grid">
+        <button type="button" class="ctx-chip light-btn active" data-lux="26000">☀️ Daylight</button>
+        <button type="button" class="ctx-chip light-btn" data-lux="420">🌆 Dusk</button>
+        <button type="button" class="ctx-chip light-btn" data-lux="45">🌙 Night</button>
+        <button type="button" class="ctx-chip active" id="aeratorToggleBtn">⚙️ Aerator: ON</button>
+      </div>
+    </section>
+
+    <!-- Live AI Diagnosis & Recommendations Feedback -->
+    <section class="ai-result-card">
+      <div class="ai-res-head">
+        <strong id="mobAiTitle">Move any lever to evaluate pond water</strong>
+        <span class="risk-badge" id="mobRiskBadge">WAITING</span>
+      </div>
+      <p class="ai-summary" id="mobAiSummary">
+        Your mobile lever adjustments stream directly to PONDPROOF AI (/api/telemetry) and update the desktop Dashboard, Analytics, and Recommendations live.
+      </p>
+      <ul class="ai-sug-list" id="mobSuggestions">
+        <li>Slide any of the 5 levers above or tap "Send Live Reading".</li>
+      </ul>
+      <div class="mob-voice-bar">
+        <select id="mobVoiceLang" class="mob-voice-sel" aria-label="Voice Language">
+          <option value="en">EN</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ta">தமிழ்</option>
+          <option value="or">ଓଡ଼ିଆ</option>
+          <option value="bn">বাংলা</option>
+        </select>
+        <button type="button" class="mob-voice-btn" id="mobSpeakBtn">🔊 Voice Co-Pilot (15s)</button>
+      </div>
+    </section>
+
+    <!-- Pond Doctor Mobile Camera (Direct Gemini Fish Photo Upload) -->
+    <section class="mob-doctor-card">
+      <div class="context-title">
+        <span>🩺 Pond Doctor — Fish Camera AI</span>
+        <span id="mobDocBadge" class="led-pill">READY</span>
+      </div>
+      <label class="mob-cam-btn">
+        📷 Capture Fish Photo (Camera / Gallery)
+        <input type="file" id="mobDoctorInput" accept="image/*" capture="environment" style="display:none;" />
+      </label>
+      <div style="font-size:0.74rem;color:#64748b;text-align:center;">
+        Uploaded photos are inspected by Pond Doctor to confirm fish species &amp; disease.
+      </div>
+    </section>
+
+    <!-- Pond Doctor Ordered Cards: 1. AI Analysis Result -> 2. AI Suggestions -> 3. Treatment Guide -> 4. Fish Health Metrics -->
+    <div class="mob-pd-stack">
+      <!-- 1. AI Analysis Result -->
+      <section class="mob-pd-card" id="mobSectionResult">
+        <div class="mob-pd-head">
+          <span>✨ AI Analysis Result</span>
+          <label style="font-size:0.72rem;font-weight:600;color:#64748b;display:inline-flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="mobToggleHeatmap" checked />
+            <span>8×8 Grid</span>
+          </label>
+        </div>
+        <div class="mob-doc-stage" id="mobDocStage">
+          <img id="mobDocImg" alt="Captured fish" />
+          <div class="mob-doc-grid" id="mobDocGrid"></div>
+          <div class="mob-scan-overlay" id="mobScanOverlay" aria-hidden="true">
+            <div class="mob-scan-grid"></div>
+            <div class="mob-scan-beam"></div>
+            <div class="mob-scan-hud">
+              <div class="mob-scan-phase" id="mobScanPhase">Scanning specimen...</div>
+              <div class="mob-scan-track"><div class="mob-scan-fill" id="mobScanFill"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="mob-score-row">
+          <div class="mob-score-ring" id="mobDocScoreRing">
+            <div class="mob-score-val" id="mobDocScoreVal">--</div>
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:0.84rem;font-weight:800;color:#0f172a;" id="mobDocTitle">Tap above to scan fish lesions, gills, or fins</div>
+            <div style="font-size:0.77rem;color:#475569;margin-top:4px;" id="mobDocSummary">
+              Waiting for fish photo upload. Species and disease findings will appear here.
+            </div>
+          </div>
+        </div>
+        <div class="mob-cond-pill" id="mobDocCondition">Species &amp; Disease: No analysis yet</div>
+      </section>
+
+      <!-- 2. AI Suggestions -->
+      <section class="mob-pd-card" id="mobSectionSuggestions">
+        <div class="mob-pd-head">
+          <span>💡 AI Suggestions</span>
+          <span class="mob-pd-sub" id="mobDocSugSource">Visual + Water Context</span>
+        </div>
+        <div class="mob-pd-list" id="mobDocSuggestionList">
+          <div class="mob-pd-item"><span>•</span><span>Maintain dissolved oxygen and pH within the calibrated species safe range.</span></div>
+          <div class="mob-pd-item"><span>•</span><span>Upload a clear close-up photo of the fish flank, fins, or gills so Pond Doctor can confirm species &amp; disease.</span></div>
+        </div>
+      </section>
+
+      <!-- 3. Treatment Guide -->
+      <section class="mob-pd-card" id="mobSectionTreatment">
+        <div class="mob-pd-head">
+          <span>🧪 Treatment Guide</span>
+          <span class="mob-pd-sub">Actionable Steps</span>
+        </div>
+        <div class="mob-pd-list" id="mobDocTreatmentList">
+          <div class="mob-pd-item"><span class="mob-step-num">1</span><span>Check live pond telemetry below before applying any pond treatment.</span></div>
+          <div class="mob-pd-item"><span class="mob-step-num">2</span><span>Isolate fish showing ulcers, white patches, or gill discolouration.</span></div>
+          <div class="mob-pd-item"><span class="mob-step-num">3</span><span>Upload a fish photo above to get tailored species and disease treatment steps.</span></div>
+        </div>
+      </section>
+
+      <!-- 4. Fish Health Metrics -->
+      <section class="mob-pd-card" id="mobSectionMetrics">
+        <div class="mob-pd-head">
+          <span>📈 Fish Health Metrics</span>
+          <span class="mob-pd-sub" id="mobMetricsClock">Live Telemetry</span>
+        </div>
+        <div class="mob-pd-list">
+          <div class="mob-metric-row">
+            <span>🌡️ Temperature</span>
+            <span class="mob-metric-val" id="mobMetricTemp">-- °C</span>
+            <span class="mob-metric-st" id="mobMetricStatusTemp">Waiting</span>
+          </div>
+          <div class="mob-metric-row">
+            <span>💧 pH Level</span>
+            <span class="mob-metric-val" id="mobMetricPh">--</span>
+            <span class="mob-metric-st" id="mobMetricStatusPh">Waiting</span>
+          </div>
+          <div class="mob-metric-row">
+            <span>☀️ Turbidity</span>
+            <span class="mob-metric-val" id="mobMetricTurb">-- NTU</span>
+            <span class="mob-metric-st" id="mobMetricStatusTurb">Waiting</span>
+          </div>
+          <div class="mob-metric-row">
+            <span>🫧 Dissolved O₂</span>
+            <span class="mob-metric-val" id="mobMetricDo">-- mg/L</span>
+            <span class="mob-metric-st" id="mobMetricStatusDo">Waiting</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const CHANNELS = ['temp_c', 'ph', 'tds_ppt', 'turbidity_ntu', 'do_mg_l'];
+    let lightLux = 26000;
+    let aeratorRunning = true;
+    let sendTimer = null;
+    let inFlight = false;
+    let pendingSend = false;
+
+    const syncDot = document.getElementById('syncDot');
+    const syncText = document.getElementById('syncText');
+    const lastSentClock = document.getElementById('lastSentClock');
+
+    function setSyncState(mode, text) {
+      syncDot.className = 'sync-dot' + (mode ? ' ' + mode : '');
+      syncText.textContent = text;
+    }
+
+    function readValues() {
+      const payload = {
+        source_type: 'MOBILE_LEVER_CONTROLLER',
+        light_lux: lightLux,
+        aerator_running: aeratorRunning,
+        submerged: true
+      };
+      CHANNELS.forEach(k => {
+        const input = document.getElementById(`rng_${k}`);
+        payload[k] = Number(input.value);
+      });
+      return payload;
+    }
+
+    function updateDisplay(k) {
+      const input = document.getElementById(`rng_${k}`);
+      const dec = Number(input.dataset.dec || 1);
+      const valEl = document.getElementById(`val_${k}`);
+      if (valEl) valEl.textContent = Number(input.value).toFixed(dec);
+      renderMobileHealthMetrics(readValues());
+    }
+
+    let latestChannelMeta = null;
+    let lastMobDocTs = '';
+
+    function escMob(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderMobileHealthMetrics(readings, meta) {
+      const m = meta || latestChannelMeta || {};
+      const r = readings || readValues();
+      const setMetric = (valId, stId, text, chKey, lowLbl = 'Alert') => {
+        const vEl = document.getElementById(valId);
+        const sEl = document.getElementById(stId);
+        if (vEl) vEl.textContent = text;
+        if (sEl) {
+          const safe = m[chKey]?.safe;
+          let ok = true;
+          let lbl = 'Normal';
+          if (Array.isArray(safe) && safe.length >= 2) {
+            const val = Number(r[chKey]);
+            if (val < Number(safe[0]) || val > Number(safe[1])) {
+              ok = false;
+              lbl = chKey === 'do_mg_l' && val < Number(safe[0]) ? 'Low DO' : lowLbl;
+            }
+          }
+          sEl.textContent = lbl;
+          sEl.classList.toggle('alert', !ok);
+        }
+      };
+
+      setMetric('mobMetricTemp', 'mobMetricStatusTemp', `${Number(r.temp_c).toFixed(1)} °C`, 'temp_c');
+      setMetric('mobMetricPh', 'mobMetricStatusPh', Number(r.ph).toFixed(2), 'ph');
+      setMetric('mobMetricTurb', 'mobMetricStatusTurb', `${Number(r.turbidity_ntu).toFixed(1)} NTU`, 'turbidity_ntu');
+      setMetric('mobMetricDo', 'mobMetricStatusDo', `${Number(r.do_mg_l).toFixed(1)} mg/L`, 'do_mg_l');
+      const clk = document.getElementById('mobMetricsClock');
+      if (clk) clk.textContent = 'Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderMobilePondDoctor(r) {
+      if (!r) return;
+      lastMobDocTs = r.timestamp || '';
+      const badge = document.getElementById('mobDocBadge');
+      const stage = document.getElementById('mobDocStage');
+      const imgEl = document.getElementById('mobDocImg');
+      const grid = document.getElementById('mobDocGrid');
+      const title = document.getElementById('mobDocTitle');
+      const sum = document.getElementById('mobDocSummary');
+      const ring = document.getElementById('mobDocScoreRing');
+      const scoreVal = document.getElementById('mobDocScoreVal');
+      const condPill = document.getElementById('mobDocCondition');
+      const sugSource = document.getElementById('mobDocSugSource');
+      const sugList = document.getElementById('mobDocSuggestionList');
+      const treatList = document.getElementById('mobDocTreatmentList');
+
+      if (stage) stage.style.display = 'block';
+      if (imgEl && r.thumbnail_data_uri) imgEl.src = r.thumbnail_data_uri;
+      if (grid && Array.isArray(r.token_heatmap)) {
+        grid.innerHTML = r.token_heatmap.map(t => {
+          const bg = t.is_background ? 'rgba(15,23,42,0.08)' : t.is_lesion ? `${t.color_hex}77` : 'rgba(22,163,74,0.22)';
+          return `<div class="mob-doc-cell" style="background:${bg};"></div>`;
+        }).join('');
+      }
+
+      const sev = r.fused_severity || 'LOW';
+      const isCrit = sev === 'CRITICAL' || sev === 'HIGH';
+      const isWarn = sev === 'MODERATE';
+      const ringColor = isCrit ? '#dc2626' : isWarn ? '#d97706' : '#27ad59';
+      const healthScore = Math.max(5, Math.min(100, Math.round(100 - Number(r.fused_risk_score ?? 0))));
+
+      if (badge) {
+        badge.textContent = sev;
+        badge.className = `led-pill ${isCrit ? 'led-RED' : isWarn ? 'led-AMBER' : 'led-GREEN'}`;
+      }
+      if (ring && scoreVal) animateMobScoreRing(ring, scoreVal, healthScore, ringColor);
+
+      const gem = r.gemini_analysis || {};
+      const srcTag = gem.used ? 'Pond Doctor confirms — ' : '';
+      if (title) title.textContent = `${srcTag}${r.fish_species || 'Fish'}: ${r.diagnosis_label}`;
+      if (sum) {
+        let txt = r.summary || '';
+        if (!gem.used && gem.error) txt += ` (Offline scan: ${gem.error})`;
+        sum.textContent = txt;
+      }
+      if (condPill) {
+        condPill.className = 'mob-cond-pill' + (isCrit ? ' cond-alert' : isWarn ? ' cond-warn' : '');
+        condPill.textContent = `Species: ${r.fish_species || 'Fish'} • Disease: ${r.diagnosis_label} (${sev})`;
+      }
+
+      if (sugSource) {
+        sugSource.textContent = gem.used ? 'Pond Doctor + Water Context' : 'Patch Scan + Water Context';
+      }
+      if (sugList) {
+        const links = Array.isArray(r.causal_water_links) && r.causal_water_links.length
+          ? r.causal_water_links
+          : ['Pond water parameters are currently balanced with the visual scan.'];
+        const obsItems = (gem.used && gem.observations) ? [gem.observations, ...links] : links;
+        sugList.innerHTML = obsItems.map(item =>
+          `<div class="mob-pd-item"><span>•</span><span>${escMob(item)}</span></div>`
+        ).join('');
+      }
+      if (treatList) {
+        const trts = Array.isArray(r.treatments) && r.treatments.length
+          ? r.treatments
+          : ['Continue routine observation and scheduled feeding.'];
+        treatList.innerHTML = trts.map((step, i) =>
+          `<div class="mob-pd-item"><span class="mob-step-num">${i + 1}</span><span>${escMob(step)}</span></div>`
+        ).join('');
+      }
+    }
+
+    function renderSnapshot(snap) {
+      if (!snap) return;
+      const leds = snap.led_states || {};
+      CHANNELS.forEach(k => {
+        const pill = document.getElementById(`led_${k}`);
+        if (!pill) return;
+        const st = leds[k] || 'OFF';
+        pill.textContent = st;
+        pill.className = `led-pill led-${st}`;
+      });
+
+      const an = snap.analysis || {};
+      document.getElementById('mobAiTitle').textContent = an.pond_title || 'Evaluated';
+      document.getElementById('mobAiSummary').textContent = an.pond_summary || '';
+      const badge = document.getElementById('mobRiskBadge');
+      badge.textContent = `${an.risk_level || 'NORMAL'} (${Math.round(an.risk_score || 0)})`;
+      badge.className = `risk-badge risk-${an.risk_level || 'NORMAL'}`;
+
+      const list = document.getElementById('mobSuggestions');
+      const sugs = Array.isArray(an.suggestions) ? an.suggestions : [];
+      list.innerHTML = sugs.map(s => `<li>${escMob(s)}</li>`).join('');
+      if (snap.readings) renderMobileHealthMetrics(snap.readings);
+    }
+
+    async function sendTelemetryNow() {
+      if (inFlight) {
+        pendingSend = true;
+        return;
+      }
+      inFlight = true;
+      setSyncState('sending', 'Syncing...');
+      try {
+        const res = await fetch('/api/telemetry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(readValues())
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Failed');
+        renderSnapshot(data.snapshot);
+        setSyncState('', 'Live Synced');
+        lastSentClock.textContent = 'Sent ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch (err) {
+        setSyncState('offline', 'Retry');
+      } finally {
+        inFlight = false;
+        if (pendingSend) {
+          pendingSend = false;
+          sendTelemetryNow();
+        }
+      }
+    }
+
+    function scheduleSend() {
+      clearTimeout(sendTimer);
+      sendTimer = setTimeout(sendTelemetryNow, 110);
+    }
+
+    // Bind sliders
+    CHANNELS.forEach(k => {
+      const input = document.getElementById(`rng_${k}`);
+      input.addEventListener('input', () => {
+        updateDisplay(k);
+        scheduleSend();
+      });
+      input.addEventListener('change', () => {
+        updateDisplay(k);
+        clearTimeout(sendTimer);
+        sendTelemetryNow();
+      });
+    });
+
+    // Bind +/- fine nudge buttons
+    document.querySelectorAll('.nudge-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.key;
+        const step = Number(btn.dataset.step);
+        const input = document.getElementById(`rng_${k}`);
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const next = Math.max(min, Math.min(max, Number(input.value) + step));
+        input.value = next;
+        updateDisplay(k);
+        sendTelemetryNow();
+      });
+    });
+
+    // Light preset chips
+    document.querySelectorAll('.light-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.light-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        lightLux = Number(btn.dataset.lux);
+        sendTelemetryNow();
+      });
+    });
+
+    // Aerator switch
+    const aerBtn = document.getElementById('aeratorToggleBtn');
+    aerBtn.addEventListener('click', () => {
+      aeratorRunning = !aeratorRunning;
+      aerBtn.classList.toggle('active', aeratorRunning);
+      aerBtn.textContent = aeratorRunning ? '⚙️ Aerator: ON' : '⚙️ Aerator: OFF';
+      sendTelemetryNow();
+    });
+
+    // Explicit buttons
+    document.getElementById('pushNowBtn').addEventListener('click', sendTelemetryNow);
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/reset-readings', { method: 'POST' });
+        CHANNELS.forEach(k => {
+          const pill = document.getElementById(`led_${k}`);
+          if (pill) { pill.textContent = 'WAIT'; pill.className = 'led-pill'; }
+        });
+        document.getElementById('mobAiTitle').textContent = 'Cleared — waiting for input';
+        document.getElementById('mobRiskBadge').textContent = 'WAITING';
+        document.getElementById('mobRiskBadge').className = 'risk-badge';
+        document.getElementById('mobSuggestions').innerHTML = '<li>Slide any lever to send a fresh live reading.</li>';
+        lastSentClock.textContent = 'Cleared';
+      } catch (_e) {}
+    });
+
+    function applySpeciesCalibrationToLevers(meta, speciesProfile) {
+      const sub = document.getElementById('mobSpeciesSubtitle');
+      if (sub && speciesProfile?.species_name) {
+        sub.textContent = `Streams live • Calibrated: ${speciesProfile.species_name}`;
+      }
+      if (!meta) return;
+      CHANNELS.forEach(k => {
+        const chMeta = meta[k];
+        const input = document.getElementById(`rng_${k}`);
+        const idealEl = document.getElementById(`ideal_${k}`);
+        const bandEl = document.getElementById(`band_${k}`);
+        const scaleEl = document.getElementById(`scale_${k}`);
+        if (!chMeta || !input) return;
+
+        if (chMeta.min !== undefined) input.min = String(chMeta.min);
+        if (chMeta.max !== undefined) input.max = String(chMeta.max);
+
+        const lo = Number(chMeta.safe?.[0] ?? input.min);
+        const hi = Number(chMeta.safe?.[1] ?? input.max);
+        const minV = Number(input.min);
+        const maxV = Number(input.max);
+        const dec = Number(input.dataset.dec || 1);
+        const unit = chMeta.unit === 'pH' ? '' : ` ${chMeta.unit || ''}`;
+
+        if (idealEl) idealEl.textContent = `Ideal: ${lo.toFixed(dec)} – ${hi.toFixed(dec)}${unit}`;
+        if (bandEl && maxV > minV) {
+          const leftPct = Math.max(0, Math.min(100, ((lo - minV) / (maxV - minV)) * 100));
+          const widthPct = Math.max(2, Math.min(100 - leftPct, ((hi - lo) / (maxV - minV)) * 100));
+          bandEl.style.left = `${leftPct.toFixed(1)}%`;
+          bandEl.style.width = `${widthPct.toFixed(1)}%`;
+        }
+        if (scaleEl) {
+          scaleEl.innerHTML = `<span>${minV}${unit}</span><span>${lo}–${hi} Optimal</span><span>${maxV}${unit}</span>`;
+        }
+      });
+    }
+
+    // Sync initial positions & active species calibration from server
+    async function syncSpeciesFromServer() {
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        const state = await res.json();
+        if (state.channel_meta) latestChannelMeta = state.channel_meta;
+        applySpeciesCalibrationToLevers(state.channel_meta, state.species_profile);
+        if (state.latest && state.latest.has_live_data) {
+          renderSnapshot(state.latest);
+        } else {
+          renderMobileHealthMetrics(readValues(), state.channel_meta);
+        }
+        if (state.pond_doctor_latest && state.pond_doctor_latest.timestamp !== lastMobDocTs) {
+          renderMobilePondDoctor(state.pond_doctor_latest);
+        }
+        return state;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    (async function initFromServer() {
+      try {
+        const state = await syncSpeciesFromServer();
+        if (!state) throw new Error('Offline');
+        const latest = state.latest;
+        if (latest && latest.has_live_data && latest.readings) {
+          CHANNELS.forEach(k => {
+            const input = document.getElementById(`rng_${k}`);
+            if (input && latest.readings[k] !== undefined) {
+              input.value = latest.readings[k];
+              updateDisplay(k);
+            }
+          });
+          if (latest.manual_context) {
+            aeratorRunning = Boolean(latest.manual_context.aerator_running);
+            aerBtn.classList.toggle('active', aeratorRunning);
+            aerBtn.textContent = aeratorRunning ? '⚙️ Aerator: ON' : '⚙️ Aerator: OFF';
+            lightLux = Number(latest.manual_context.light_lux ?? 26000);
+          }
+          renderSnapshot(latest);
+        }
+      } catch (_e) {
+        setSyncState('offline', 'Offline');
+      }
+    })();
+
+    setInterval(syncSpeciesFromServer, 1500);
+
+    document.getElementById('mobToggleHeatmap')?.addEventListener('change', (e) => {
+      const grid = document.getElementById('mobDocGrid');
+      if (grid) grid.classList.toggle('hidden-grid', !e.target.checked);
+    });
+
+    let mobScanTimers = [];
+    let mobScoreRaf = 0;
+
+    function animateMobScoreRing(ring, scoreVal, targetPct, ringColor) {
+      if (mobScoreRaf) cancelAnimationFrame(mobScoreRaf);
+      const start = performance.now();
+      const dur = 540;
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = Math.round(targetPct * eased);
+        ring.style.background = `conic-gradient(${ringColor} ${cur}%, #e7edf0 0)`;
+        scoreVal.textContent = `${cur}%`;
+        if (t < 1) {
+          mobScoreRaf = requestAnimationFrame(tick);
+        } else {
+          mobScoreRaf = 0;
+        }
+      };
+      mobScoreRaf = requestAnimationFrame(tick);
+    }
+
+    function startMobScanShowcase(previewSrc) {
+      mobScanTimers.forEach(clearTimeout);
+      mobScanTimers = [];
+      const stage = document.getElementById('mobDocStage');
+      const imgEl = document.getElementById('mobDocImg');
+      const grid = document.getElementById('mobDocGrid');
+      const overlay = document.getElementById('mobScanOverlay');
+      const phaseEl = document.getElementById('mobScanPhase');
+      const fillEl = document.getElementById('mobScanFill');
+      const scoreVal = document.getElementById('mobDocScoreVal');
+      const badge = document.getElementById('mobDocBadge');
+      const title = document.getElementById('mobDocTitle');
+      const sum = document.getElementById('mobDocSummary');
+
+      if (stage) {
+        stage.style.display = 'block';
+        stage.classList.add('is-scanning');
+      }
+      if (imgEl && previewSrc) imgEl.src = previewSrc;
+      if (grid) grid.innerHTML = '';
+      if (overlay) overlay.classList.add('active');
+      if (scoreVal) scoreVal.textContent = '...';
+      if (badge) { badge.textContent = 'SCANNING'; badge.className = 'led-pill led-AMBER'; }
+      if (title) title.textContent = 'Pond Doctor is analyzing your fish photo...';
+      if (sum) sum.textContent = 'Pond Doctor is inspecting species features and lesion patterns.';
+
+      const stages = [
+        { at: 0, pct: '26%', text: 'Pond Doctor: Tokenizing 8x8 fish patch grid...' },
+        { at: 850, pct: '66%', text: 'Pond Doctor: Confirming fish species & disease...' },
+        { at: 1700, pct: '94%', text: 'Pond Doctor: Fusing with live pond telemetry...' }
+      ];
+      stages.forEach(st => {
+        mobScanTimers.push(setTimeout(() => {
+          if (phaseEl) phaseEl.textContent = st.text;
+          if (fillEl) fillEl.style.width = st.pct;
+          if (sum) sum.textContent = st.text;
+        }, st.at));
+      });
+    }
+
+    function stopMobScanShowcase() {
+      mobScanTimers.forEach(clearTimeout);
+      mobScanTimers = [];
+      const stage = document.getElementById('mobDocStage');
+      const overlay = document.getElementById('mobScanOverlay');
+      const fillEl = document.getElementById('mobScanFill');
+      if (stage) stage.classList.remove('is-scanning');
+      if (overlay) overlay.classList.remove('active');
+      if (fillEl) fillEl.style.width = '15%';
+    }
+
+    // Mobile Pond Doctor Camera -> Direct Gemini Vision + 2.5s Showcase Animation
+    document.getElementById('mobDoctorInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const badge = document.getElementById('mobDocBadge');
+      const title = document.getElementById('mobDocTitle');
+      const sum = document.getElementById('mobDocSummary');
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const maxDim = 768;
+          const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(128, Math.round((img.width || 512) * scale));
+          canvas.height = Math.max(128, Math.round((img.height || 512) * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const b64 = canvas.toDataURL('image/jpeg', 0.90);
+
+          startMobScanShowcase(b64);
+          try {
+            const fetchPromise = fetch('/api/pond-doctor/analyze', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ image_base64: b64 })
+            }).then(async res => {
+              const data = await res.json();
+              if (!res.ok || !data.ok) throw new Error(data.error || 'Scan failed');
+              return data.result;
+            });
+            const minDelayPromise = new Promise(resolve => setTimeout(resolve, 2500));
+            const [r] = await Promise.all([fetchPromise, minDelayPromise]);
+            stopMobScanShowcase();
+            renderMobilePondDoctor(r);
+          } catch (err) {
+            stopMobScanShowcase();
+            if (badge) { badge.textContent = 'ERR'; badge.className = 'led-pill led-RED'; }
+            if (title) title.textContent = 'Pond Doctor Scan Error';
+            if (sum) sum.textContent = err.message;
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Mobile Vernacular Voice Co-Pilot
+    document.getElementById('mobSpeakBtn')?.addEventListener('click', async () => {
+      const lang = document.getElementById('mobVoiceLang')?.value || 'en';
+      try {
+        const res = await fetch(`/api/voice-advisory?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return;
+        document.getElementById('mobAiSummary').textContent = data.script;
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(data.script);
+          utter.lang = data.speech_lang || 'en-IN';
+          utter.rate = 0.95;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (_err) {}
+    });
+  </script>
+</body>
+</html>

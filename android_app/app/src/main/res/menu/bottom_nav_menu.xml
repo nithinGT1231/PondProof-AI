@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_dashboard"
+        android:icon="@drawable/ic_tab_live"
+        android:title="Dashboard" />
+    <item
+        android:id="@+id/nav_analytics"
+        android:icon="@drawable/ic_tab_checklist"
+        android:title="Analytics" />
+    <item
+        android:id="@+id/nav_doctor"
+        android:icon="@drawable/ic_tab_doctor"
+        android:title="Pond Doctor" />
+    <item
+        android:id="@+id/nav_alerts"
+        android:icon="@drawable/ic_tab_alerts"
+        android:title="Alerts" />
+</menu>

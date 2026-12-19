@@ -1,0 +1,56 @@
+{
+  "model_type": "Spatial-Spectral Patch Token RandomForestClassifier (8x8 = 64 tokens/image)",
+  "patch_grid_size": 8,
+  "patch_px": 32,
+  "classes": [
+    "healthy_tissue",
+    "eus_ulcer_lesion",
+    "columnaris_white_patch",
+    "saprolegnia_fungal",
+    "gill_hypoxia_necrosis",
+    "fin_rot_erosion",
+    "background_water"
+  ],
+  "features": [
+    "r_mean",
+    "g_mean",
+    "b_mean",
+    "r_std",
+    "g_std",
+    "b_std",
+    "hue_sin_mean",
+    "hue_cos_mean",
+    "sat_mean",
+    "sat_std",
+    "val_mean",
+    "val_std",
+    "redness_idx",
+    "whiteness_idx",
+    "dark_ratio",
+    "edge_energy"
+  ],
+  "dataset_patches": 3850,
+  "split_counts": {
+    "train": 2694,
+    "validation": 578,
+    "test": 578
+  },
+  "metrics": {
+    "validation_accuracy": 1.0,
+    "cv_accuracy_mean": 0.9997,
+    "cv_accuracy_std": 0.0006,
+    "held_out_test_accuracy": 1.0,
+    "held_out_macro_f1": 1.0,
+    "pre_refit_test_accuracy": 1.0,
+    "pre_refit_macro_f1": 1.0
+  },
+  "per_class_f1": {
+    "healthy_tissue": 1.0,
+    "eus_ulcer_lesion": 1.0,
+    "columnaris_white_patch": 1.0,
+    "saprolegnia_fungal": 1.0,
+    "gill_hypoxia_necrosis": 1.0,
+    "fin_rot_erosion": 1.0,
+    "background_water": 1.0
+  }
+}

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PondProof AI</string>
+    <string name="default_server_url">http://192.168.1.100:8000</string>
+</resources>

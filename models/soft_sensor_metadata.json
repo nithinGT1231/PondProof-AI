@@ -1,0 +1,35 @@
+{
+  "model_type": "Cross-Channel Virtual Soft-Sensor Bundle",
+  "metrics": {
+    "do_mg_l": {
+      "rmse": 1.2661,
+      "mae": 0.9973,
+      "r2": 0.6281,
+      "ci_90_halfwidth": 2.0827
+    },
+    "temp_c": {
+      "rmse": 2.1526,
+      "mae": 1.6783,
+      "r2": 0.5551,
+      "ci_90_halfwidth": 3.541
+    },
+    "ph": {
+      "rmse": 0.2818,
+      "mae": 0.2198,
+      "r2": 0.863,
+      "ci_90_halfwidth": 0.4635
+    },
+    "tds_ppt": {
+      "rmse": 3.9671,
+      "mae": 3.1106,
+      "r2": 0.5877,
+      "ci_90_halfwidth": 6.526
+    },
+    "turbidity_ntu": {
+      "rmse": 28.1919,
+      "mae": 20.9072,
+      "r2": 0.72,
+      "ci_90_halfwidth": 46.3756
+    }
+  }
+}

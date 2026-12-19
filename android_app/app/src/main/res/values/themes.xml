@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.PondProof" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#0D9488</item>
+        <item name="colorPrimaryVariant">#065F46</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:statusBarColor">#072919</item>
+    </style>
+
+    <style name="Theme.PondProof.Emergency" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:statusBarColor">#991B1B</item>
+        <item name="android:navigationBarColor">#991B1B</item>
+        <item name="android:windowShowWallpaper">false</item>
+    </style>
+</resources>

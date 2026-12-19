@@ -1,0 +1,19 @@
+# PONDPROOF AI — Python Dependencies
+# Verified on Python 3.12
+
+# Web server & HTTP client
+tornado>=6.4.0,<7.0.0
+httpx>=0.28.0,<1.0.0
+
+# Machine learning & data processing
+numpy>=2.0.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
+pillow>=10.0.0
+
+# ESP32 USB-Serial hardware bridge
+pyserial>=3.5
+
+# Weekly PDF reporting
+reportlab>=4.0.0

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PONDPROOF AI – Smart Aquaculture Monitoring Prototype</title>
+
+  <!-- Google Fonts: Manrope & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Chart.js & Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <!-- ================= LEFT SIDEBAR ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-crest">
+          <img
+            src="assets/pondproof-logo.png"
+            alt="PondProof AI Crest"
+            class="brand-crest-img"
+          />
+        </div>
+        <div class="brand-title">PONDPROOF AI</div>
+        <div class="brand-subtitle">Smart Monitoring. Healthy Ponds.</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item-btn active" data-view="dashboard">
+          <span class="nav-item-left">
+            <i data-lucide="layout-dashboard" style="width:19px;height:19px;"></i>
+            <span>Dashboard</span>
+          </span>
+        </button>
+
+        <button class="nav-item-btn" data-view="analytics">
+          <span class="nav-item-left">
+            <i data-lucide="bar-chart-3" style="width:19px;height:19px;"></i>
+            <span>Analytics</span>
+          </span>
+        </button>
+
+        <button class="nav-item-btn" data-view="alerts">
+          <span class="nav-item-left">
+            <i data-lucide="bell" style="width:19px;height:19px;"></i>
+            <span>Alerts</span>
+          </span>
+          <span class="alert-badge-count" id="sidebarAlertBadge">2</span>
+        </button>
+
+        <button class="nav-item-btn" data-view="settings">
+          <span class="nav-item-left">
+            <i data-lucide="settings" style="width:19px;height:19px;"></i>
+            <span>Settings</span>
+          </span>
+        </button>
+
+        <button class="nav-item-btn" data-view="profile">
+          <span class="nav-item-left">
+            <i data-lucide="user" style="width:19px;height:19px;"></i>
+            <span>Profile</span>
+          </span>
+        </button>
+
+        <button class="nav-item-btn" id="logoutNavBtn">
+          <span class="nav-item-left">
+            <i data-lucide="log-out" style="width:19px;height:19px;"></i>
+            <span>Logout</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-visual">
+        <div class="koi-artwork-wrap">
+          <img src="assets/sidebar-koi.jpg" alt="Koi fish in pond water" />
+        </div>
+        <div class="sidebar-footer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;">
+            <path d="M17 3C11 3 5 7 4 15C10 15 16 12 17 3Z" fill="#4ADE80"/>
+            <path d="M4 15C8 15 13 18 14 21" stroke="#22C55E" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div style="font-weight:600;color:#FFFFFF;">Powered by AI</div>
+            <div style="color:rgba(220,245,228,0.88);">for Sustainable Aquaculture</div>
+          </div>
+          <svg class="sidebar-footer-wave" viewBox="0 0 240 20" preserveAspectRatio="none">
+            <path d="M0 12 Q60 2 130 12 T240 8 L240 20 L0 20 Z" fill="#22C55E" fill-opacity="0.16"/>
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="main-wrapper">
+      <!-- HERO HEADER -->
+      <header class="hero-header">
+        <div class="hero-top-bar">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+            <i data-lucide="menu" style="width:20px;height:20px;"></i>
+          </button>
+
+          <div class="top-right-pill">
+            <span class="live-dot-wrap" id="streamStatusPill" title="Synthetic Sensor Stream Active">
+              <span class="live-dot"></span>
+              <span class="live-text-full" id="streamStatusText">Live Demo</span>
+            </span>
+
+            <span class="d-inline-flex align-items-center gap-2">
+              <i data-lucide="calendar" style="width:15px;height:15px;color:#2E5941;"></i>
+              <span id="liveDateTime">--</span>
+            </span>
+
+            <span class="pill-divider"></span>
+
+            <button class="farmer-dropdown-btn" id="farmerDropdownBtn" aria-expanded="false">
+              <span class="farmer-avatar-circle">
+                <i data-lucide="user" style="width:15px;height:15px;"></i>
+              </span>
+              <span id="activePondLabel">Pond A</span>
+              <i data-lucide="chevron-down" style="width:15px;height:15px;"></i>
+            </button>
+
+            <div class="farmer-menu" id="farmerMenu">
+              <div class="farmer-menu-header">
+                <div style="font-weight:700;font-size:0.86rem;color:#0E3B22;">Select Demo Pond</div>
+                <div style="font-size:0.74rem;color:#527060;">Switch synthetic scenarios</div>
+              </div>
+              <button class="farmer-menu-item" data-pond="pondA">
+                <i data-lucide="check-circle-2" style="width:15px;height:15px;color:#16A34A;"></i>
+                <span>Pond A (Healthy Optimal)</span>
+              </button>
+              <button class="farmer-menu-item" data-pond="pondB">
+                <i data-lucide="alert-triangle" style="width:15px;height:15px;color:#D97706;"></i>
+                <span>Pond B (High Turbidity)</span>
+              </button>
+              <button class="farmer-menu-item" data-pond="pondC">
+                <i data-lucide="alert-octagon" style="width:15px;height:15px;color:#DC2626;"></i>
+                <span>Pond C (Low Oxygen)</span>
+              </button>
+              <hr class="my-1" style="border-color:#EEF2EE;" />
+              <button class="farmer-menu-item" data-view-jump="profile">
+                <i data-lucide="user-check" style="width:15px;height:15px;color:#2563EB;"></i>
+                <span>Farmer Profile</span>
+              </button>
+              <button class="farmer-menu-item" data-view-jump="settings">
+                <i data-lucide="sliders" style="width:15px;height:15px;color:#4B5563;"></i>
+                <span>Sensor Thresholds</span>
+              </button>
+              <button class="farmer-menu-item" id="dropdownLogoutBtn" style="color:#DC2626;">
+                <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-content-row">
+          <div>
+            <h1 class="welcome-title">Welcome, Farmer!</h1>
+            <p class="welcome-subtitle">Here's the current status of your pond</p>
+          </div>
+
+          <div class="health-banner" id="healthBanner">
+            <div class="shield-badge" id="healthShieldIcon">
+              <i data-lucide="shield-check" style="width:24px;height:24px;"></i>
+            </div>
+            <div>
+              <div class="health-banner-title" id="healthBannerTitle">Pond Conditions are Healthy</div>
+              <div class="health-banner-sub" id="healthBannerSub">All 5 water quality parameters are within optimal range.</div>
+            </div>
+            <svg class="banner-leaf-accent" width="48" height="40" viewBox="0 0 48 40" fill="none">
+              <path d="M46 38C34 36 27 28 28 18C38 19 45 27 46 38Z" fill="#4CAF50" fill-opacity="0.35"/>
+              <path d="M36 39C28 34 25 27 29 21C35 25 38 32 36 39Z" fill="#2E7D32" fill-opacity="0.35"/>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD MAIN BODY -->
+      <main class="dashboard-body">
+        <!-- ================= VIEW 1: DASHBOARD ================= -->
+        <section id="view-dashboard" class="subview-section active">
+          <!-- 5 LIVE SENSOR CARDS -->
+          <div class="sensor-grid">
+            <!-- Card 1: Temperature -->
+            <div class="sensor-card card-temp" data-series="0" title="Click to toggle Temperature on chart">
+              <div class="sensor-top">
+                <div class="sensor-icon-ring ring-temp">
+                  <i data-lucide="thermometer" style="width:22px;height:22px;"></i>
+                </div>
+                <div class="sensor-meta">
+                  <div class="sensor-label">Temperature</div>
+                  <div class="sensor-value-row">
+                    <div class="sensor-value"><span id="valTemp">28.5</span> <span class="sensor-unit">°C</span></div>
+                    <span class="sensor-trend trend-up" id="trendTemp">↑ +0.2</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sensor-range-pill" id="rangeTemp">Ideal Range: 24 – 32 °C</div>
+              <div class="sensor-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 26 C75 12,75 12,150 26 C225 40,225 40,300 26 C375 12,375 12,450 26 C525 40,525 40,600 26 L600 64 L0 64 Z" fill="#F99F78" fill-opacity="0.30"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 36 C75 46,75 46,150 36 C225 26,225 26,300 36 C375 46,375 46,450 36 C525 26,525 26,600 36 L600 64 L0 64 Z" fill="#F37A4B" fill-opacity="0.25"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Card 2: pH Level -->
+            <div class="sensor-card card-ph" data-series="1" title="Click to toggle pH Level on chart">
+              <div class="sensor-top">
+                <div class="sensor-icon-ring ring-ph">
+                  <i data-lucide="droplet" style="width:22px;height:22px;"></i>
+                </div>
+                <div class="sensor-meta">
+                  <div class="sensor-label">pH Level</div>
+                  <div class="sensor-value-row">
+                    <div class="sensor-value"><span id="valPh">7.2</span></div>
+                    <span class="sensor-trend trend-up" id="trendPh">↑ +0.1</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sensor-range-pill" id="rangePh">Ideal Range: 6.5 – 8.5</div>
+              <div class="sensor-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 26 C75 12,75 12,150 26 C225 40,225 40,300 26 C375 12,375 12,450 26 C525 40,525 40,600 26 L600 64 L0 64 Z" fill="#60A5FA" fill-opacity="0.34"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 36 C75 46,75 46,150 36 C225 26,225 26,300 36 C375 46,375 46,450 36 C525 26,525 26,600 36 L600 64 L0 64 Z" fill="#2563EB" fill-opacity="0.24"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Card 3: Salinity / TDS -->
+            <div class="sensor-card card-tds" data-series="2" title="Click to toggle Salinity / TDS on chart">
+              <div class="sensor-top">
+                <div class="sensor-icon-ring ring-tds">
+                  <i data-lucide="waves" style="width:22px;height:22px;"></i>
+                </div>
+                <div class="sensor-meta">
+                  <div class="sensor-label">Salinity / TDS</div>
+                  <div class="sensor-value-row">
+                    <div class="sensor-value"><span id="valTds">920</span> <span class="sensor-unit">ppm</span></div>
+                    <span class="sensor-trend trend-up" id="trendTds">↑ +10</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sensor-range-pill" id="rangeTds">Ideal Range: 500 – 1500 ppm</div>
+              <div class="sensor-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 26 C75 12,75 12,150 26 C225 40,225 40,300 26 C375 12,375 12,450 26 C525 40,525 40,600 26 L600 64 L0 64 Z" fill="#2DD4BF" fill-opacity="0.34"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 36 C75 46,75 46,150 36 C225 26,225 26,300 36 C375 46,375 46,450 36 C525 26,525 26,600 36 L600 64 L0 64 Z" fill="#0D9488" fill-opacity="0.25"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Card 4: Turbidity -->
+            <div class="sensor-card card-turb" data-series="3" title="Click to toggle Turbidity on chart">
+              <div class="sensor-top">
+                <div class="sensor-icon-ring ring-turb">
+                  <i data-lucide="sun" style="width:22px;height:22px;"></i>
+                </div>
+                <div class="sensor-meta">
+                  <div class="sensor-label">Turbidity</div>
+                  <div class="sensor-value-row">
+                    <div class="sensor-value"><span id="valTurb">12.8</span> <span class="sensor-unit">NTU</span></div>
+                    <span class="sensor-trend trend-down" id="trendTurb">↓ -0.3</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sensor-range-pill" id="rangeTurb">Ideal Range: &lt; 25 NTU</div>
+              <div class="sensor-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 26 C75 12,75 12,150 26 C225 40,225 40,300 26 C375 12,375 12,450 26 C525 40,525 40,600 26 L600 64 L0 64 Z" fill="#D99B52" fill-opacity="0.34"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 36 C75 46,75 46,150 36 C225 26,225 26,300 36 C375 46,375 46,450 36 C525 26,525 26,600 36 L600 64 L0 64 Z" fill="#B4762C" fill-opacity="0.25"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Card 5: Dissolved Oxygen (DO) -->
+            <div class="sensor-card card-do" data-series="4" title="Click to toggle Dissolved O₂ on chart">
+              <div class="sensor-top">
+                <div class="sensor-icon-ring ring-do">
+                  <i data-lucide="wind" style="width:22px;height:22px;"></i>
+                </div>
+                <div class="sensor-meta">
+                  <div class="sensor-label">Dissolved O₂</div>
+                  <div class="sensor-value-row">
+                    <div class="sensor-value"><span id="valDo">6.8</span> <span class="sensor-unit">mg/L</span></div>
+                    <span class="sensor-trend trend-up" id="trendDo">↑ +0.2</span>
+                  </div>
+                </div>
+              </div>
+              <div class="sensor-range-pill" id="rangeDo">Ideal Range: 5.0 – 9.0 mg/L</div>
+              <div class="sensor-water-wrap" aria-hidden="true">
+                <svg class="water-wave water-wave-back" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 26 C75 12,75 12,150 26 C225 40,225 40,300 26 C375 12,375 12,450 26 C525 40,525 40,600 26 L600 64 L0 64 Z" fill="#34D399" fill-opacity="0.34"/>
+                </svg>
+                <svg class="water-wave water-wave-front" viewBox="0 0 600 64" preserveAspectRatio="none">
+                  <path d="M0 36 C75 46,75 46,150 36 C225 26,225 26,300 36 C375 46,375 46,450 36 C525 26,525 26,600 36 L600 64 L0 64 Z" fill="#059669" fill-opacity="0.25"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- MIDDLE ROW: SENSOR TRENDS + AI SUGGESTIONS -->
+          <div class="middle-grid">
+            <!-- Sensor Trends Chart -->
+            <div class="panel-card trends-card">
+              <div class="panel-header-row">
+                <div class="panel-title-group">
+                  <i data-lucide="bar-chart-2" style="width:20px;height:20px;color:#229944;"></i>
+                  <h2 class="panel-title">Sensor Trends</h2>
+                </div>
+                <div class="time-filter-group" id="timeFilterGroup">
+                  <button class="time-btn" data-range="1h">1h</button>
+                  <button class="time-btn active" data-range="6h">6h</button>
+                  <button class="time-btn" data-range="24h">24h</button>
+                  <button class="time-btn" data-range="7d">7d</button>
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <canvas id="sensorTrendsChart"></canvas>
+              </div>
+
+              <div class="chart-legend-custom" id="chartLegend">
+                <button class="legend-pill" data-ds="0">
+                  <span class="legend-dot" style="background:#EF4444;"></span>Temperature
+                </button>
+                <button class="legend-pill" data-ds="1">
+                  <span class="legend-dot" style="background:#2563EB;"></span>pH
+                </button>
+                <button class="legend-pill" data-ds="2">
+                  <span class="legend-dot" style="background:#10B981;"></span>TDS
+                </button>
+                <button class="legend-pill" data-ds="3">
+                  <span class="legend-dot" style="background:#F59E0B;"></span>Turbidity
+                </button>
+                <button class="legend-pill" data-ds="4">
+                  <span class="legend-dot" style="background:#059669;"></span>Dissolved O₂
+                </button>
+              </div>
+            </div>
+
+            <!-- AI Suggestions Panel -->
+            <div class="panel-card ai-card">
+              <div class="ai-card-header">
+                <div class="ai-header-left">
+                  <div class="ai-bulb-badge">
+                    <i data-lucide="sparkles" style="width:16px;height:16px;color:#FFFFFF;"></i>
+                  </div>
+                  <h2 class="panel-title" style="color:#FFFFFF;">AI Suggestions</h2>
+                </div>
+                <button class="view-all-link" data-view-jump="analytics">
+                  View Analytics <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+                </button>
+              </div>
+
+              <div class="ai-card-body">
+                <div class="ai-status-card">
+                  <div class="ai-status-top">
+                    <span class="tip-check-icon ai-main-icon" id="aiStatusIcon">
+                      <i data-lucide="check" style="width:13px;height:13px;"></i>
+                    </span>
+                    <div class="ai-status-heading">
+                      <span id="aiStatusTitle">All Parameters are Optimal!</span>
+                    </div>
+                  </div>
+                  <p class="ai-status-desc" id="aiStatusDesc">
+                    Your pond water quality is balanced and stable. Continue regular monitoring and scheduled feeding.
+                  </p>
+                </div>
+
+                <div class="pro-tips-box">
+                  <div class="pro-tips-title">Recommended Actions</div>
+                  <ul class="pro-tips-list" id="proTipsList">
+                    <li class="pro-tip-item">
+                      <span class="tip-check-icon"><i data-lucide="check" style="width:11px;height:11px;"></i></span>
+                      <span>Maintain current paddlewheel aeration schedule during early morning hours.</span>
+                    </li>
+                    <li class="pro-tip-item">
+                      <span class="tip-check-icon"><i data-lucide="check" style="width:11px;height:11px;"></i></span>
+                      <span>Dissolved O₂ (6.8 mg/L) supports healthy fish metabolism and feed conversion.</span>
+                    </li>
+                    <li class="pro-tip-item">
+                      <span class="tip-check-icon"><i data-lucide="check" style="width:11px;height:11px;"></i></span>
+                      <span>Check turbidity probe lens weekly to keep sensor readings accurate.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM ROW: RECENT ALERTS + QUICK STATS + AERATOR PHOTO -->
+          <div class="bottom-grid">
+            <!-- Recent Alerts -->
+            <div class="panel-card alerts-card">
+              <div class="panel-header-row" style="margin-bottom:6px;">
+                <div class="panel-title-group">
+                  <i data-lucide="bell" style="width:19px;height:19px;color:#F97316;"></i>
+                  <h2 class="panel-title">Recent Alerts</h2>
+                </div>
+                <button class="view-all-link" data-view-jump="alerts">
+                  View All <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+                </button>
+              </div>
+
+              <div class="alert-empty-box" id="recentAlertPreview">
+                <div class="alert-ok-circle" id="recentAlertIcon">
+                  <i data-lucide="check" style="width:18px;height:18px;"></i>
+                </div>
+                <div>
+                  <div style="font-weight:700;font-size:0.9rem;color:#123B22;" id="recentAlertTitle">No alerts at the moment.</div>
+                  <div style="font-size:0.79rem;color:#4D6B5A;" id="recentAlertSub">Your pond is in a healthy state.</div>
+                </div>
+              </div>
+
+              <svg class="alert-wave-bg" viewBox="0 0 320 30" preserveAspectRatio="none">
+                <path d="M0 18 Q85 4 170 18 T320 12 L320 30 L0 30 Z" fill="#86EFAC" fill-opacity="0.3"/>
+              </svg>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="panel-card stats-card">
+              <div class="panel-header-row" style="margin-bottom:4px;">
+                <div class="panel-title-group">
+                  <i data-lucide="bar-chart-2" style="width:19px;height:19px;color:#229944;"></i>
+                  <h2 class="panel-title">Quick Stats</h2>
+                </div>
+              </div>
+
+              <div class="quick-stats-row">
+                <div class="stat-col" title="Estimated fish health index derived from water quality">
+                  <div class="stat-icon-wrap">
+                    <i data-lucide="fish" style="width:24px;height:24px;"></i>
+                  </div>
+                  <div class="stat-label">Healthy Fish Est.</div>
+                  <div class="stat-value" id="statFish">98%</div>
+                </div>
+
+                <div class="stat-col">
+                  <div class="stat-icon-wrap">
+                    <i data-lucide="droplet" style="width:24px;height:24px;"></i>
+                  </div>
+                  <div class="stat-label">Water Quality</div>
+                  <div class="stat-value excellent" id="statQuality">Excellent</div>
+                </div>
+
+                <div class="stat-col">
+                  <div class="stat-icon-wrap">
+                    <i data-lucide="clock" style="width:24px;height:24px;"></i>
+                  </div>
+                  <div class="stat-label">Sensor Uptime</div>
+                  <div class="stat-value" id="statUptime">99.8%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pond Aerator Photo Card -->
+            <div class="panel-card pond-photo-card">
+              <img src="assets/aerator-pond.jpg" alt="Aquaculture pond paddlewheel aerator" />
+              <div class="pond-photo-badge">
+                <span class="live-dot"></span>
+                <span id="aeratorPhotoStatus">Aerators Active • Pond A</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: ANALYTICS ================= -->
+        <section id="view-analytics" class="subview-section">
+          <div class="analytics-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2>
+                  <svg class="pulse-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                  Detailed Water Quality Analytics
+                </h2>
+                <p class="subtitle" id="analyticsSubtitle">Multi-parameter statistical breakdown for Pond A (Synthetic Demonstration Dataset).</p>
+              </div>
+              <button class="btn-export" id="exportCsvBtn" type="button">Export Sample CSV</button>
+            </div>
+
+            <!-- 5 Sensor Arc Gauges -->
+            <div class="gauges-grid" id="gaugesGrid">
+              <!-- Sensor 1: Temperature -->
+              <div class="gauge-card" data-gauge="temp">
+                <span class="sensor-label">Sensor 1:</span>
+                <h3 class="sensor-name">Temperature</h3>
+                <div class="arc-container">
+                  <svg viewBox="0 0 160 95" class="arc-svg">
+                    <defs>
+                      <linearGradient id="tealGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0d9488"/>
+                        <stop offset="100%" stop-color="#34d399"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="#dce7e5" stroke-width="11" stroke-linecap="round"/>
+                    <path class="arc-fill" data-pct="0.56" d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="url(#tealGrad1)" stroke-width="11" stroke-linecap="round"/>
+                    <line class="arc-needle" x1="80" y1="80" x2="80" y2="12" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(10 80 80)"/>
+                  </svg>
+                  <div class="gauge-center-content">
+                    <svg class="param-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#477a74" stroke-width="1.8">
+                      <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                    </svg>
+                    <div class="reading-val" id="gaugeValTemp">28.5 °C</div>
+                    <div class="reading-range">24 – 32 °C</div>
+                  </div>
+                </div>
+                <span class="optimal-badge" id="gaugeBadgeTemp"><span class="dot"></span> Optimal</span>
+              </div>
+
+              <!-- Sensor 2: pH Level -->
+              <div class="gauge-card" data-gauge="ph">
+                <span class="sensor-label">Sensor 2:</span>
+                <h3 class="sensor-name">pH Level</h3>
+                <div class="arc-container">
+                  <svg viewBox="0 0 160 95" class="arc-svg">
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="#dce7e5" stroke-width="11" stroke-linecap="round"/>
+                    <path class="arc-fill" data-pct="0.45" d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="url(#tealGrad1)" stroke-width="11" stroke-linecap="round"/>
+                    <line class="arc-needle" x1="80" y1="80" x2="80" y2="12" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(-10 80 80)"/>
+                  </svg>
+                  <div class="gauge-center-content">
+                    <svg class="param-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#477a74" stroke-width="1.8">
+                      <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                      <text x="12" y="16.5" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#477a74" stroke="none">pH</text>
+                    </svg>
+                    <div class="reading-val" id="gaugeValPh">7.2</div>
+                    <div class="reading-range">6.5 – 8.5</div>
+                  </div>
+                </div>
+                <span class="optimal-badge" id="gaugeBadgePh"><span class="dot"></span> Optimal</span>
+              </div>
+
+              <!-- Sensor 3: Salinity / TDS -->
+              <div class="gauge-card" data-gauge="tds">
+                <span class="sensor-label">Sensor 3:</span>
+                <h3 class="sensor-name">Salinity / TDS</h3>
+                <div class="arc-container">
+                  <svg viewBox="0 0 160 95" class="arc-svg">
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="#dce7e5" stroke-width="11" stroke-linecap="round"/>
+                    <path class="arc-fill" data-pct="0.46" d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="url(#tealGrad1)" stroke-width="11" stroke-linecap="round"/>
+                    <line class="arc-needle" x1="80" y1="80" x2="80" y2="12" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(-7 80 80)"/>
+                  </svg>
+                  <div class="gauge-center-content">
+                    <svg class="param-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#477a74" stroke-width="1.8">
+                      <path d="M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+                      <path d="M2 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+                      <path d="M2 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>
+                    </svg>
+                    <div class="reading-val" id="gaugeValTds">920 ppm</div>
+                    <div class="reading-range">500 – 1500 ppm</div>
+                  </div>
+                </div>
+                <span class="optimal-badge" id="gaugeBadgeTds"><span class="dot"></span> Optimal</span>
+              </div>
+
+              <!-- Sensor 4: Turbidity -->
+              <div class="gauge-card" data-gauge="turb">
+                <span class="sensor-label">Sensor 4:</span>
+                <h3 class="sensor-name">Turbidity</h3>
+                <div class="arc-container">
+                  <svg viewBox="0 0 160 95" class="arc-svg">
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="#dce7e5" stroke-width="11" stroke-linecap="round"/>
+                    <path class="arc-fill" data-pct="0.32" d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="url(#tealGrad1)" stroke-width="11" stroke-linecap="round"/>
+                    <line class="arc-needle" x1="80" y1="80" x2="80" y2="12" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(-32 80 80)"/>
+                  </svg>
+                  <div class="gauge-center-content">
+                    <svg class="param-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#477a74" stroke-width="1.8">
+                      <path d="M12 3l4 4.5a5.5 5.5 0 1 1-8 0L12 3z"/>
+                      <ellipse cx="12" cy="19" rx="8" ry="2.2"/>
+                    </svg>
+                    <div class="reading-val" id="gaugeValTurb">12.8 NTU</div>
+                    <div class="reading-range">&lt; 25 NTU</div>
+                  </div>
+                </div>
+                <span class="optimal-badge" id="gaugeBadgeTurb"><span class="dot"></span> Optimal</span>
+              </div>
+
+              <!-- Sensor 5: Dissolved O2 -->
+              <div class="gauge-card" data-gauge="do">
+                <span class="sensor-label">Sensor 5:</span>
+                <h3 class="sensor-name">Dissolved O₂</h3>
+                <div class="arc-container">
+                  <svg viewBox="0 0 160 95" class="arc-svg">
+                    <path d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="#dce7e5" stroke-width="11" stroke-linecap="round"/>
+                    <path class="arc-fill" data-pct="0.65" d="M 20 80 A 60 60 0 0 1 140 80" fill="none" stroke="url(#tealGrad1)" stroke-width="11" stroke-linecap="round"/>
+                    <line class="arc-needle" x1="80" y1="80" x2="80" y2="12" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(27 80 80)"/>
+                  </svg>
+                  <div class="gauge-center-content">
+                    <svg class="param-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#477a74" stroke-width="1.8">
+                      <circle cx="11" cy="13" r="5.5"/>
+                      <circle cx="18" cy="7" r="2.5"/>
+                      <text x="11" y="15.5" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#477a74" stroke="none">O₂</text>
+                    </svg>
+                    <div class="reading-val" id="gaugeValDo">6.8 mg/L</div>
+                    <div class="reading-range">5.0 – 9.0 mg/L</div>
+                  </div>
+                </div>
+                <span class="optimal-badge" id="gaugeBadgeDo"><span class="dot"></span> Optimal</span>
+              </div>
+            </div>
+
+            <!-- Statistical Breakdown Table -->
+            <div class="table-responsive">
+              <table class="analytics-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Current</th>
+                    <th>24h Min</th>
+                    <th>24h Max</th>
+                    <th>Optimal Range</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="analyticsTableBody">
+                  <!-- Populated dynamically from synthetic pond profile -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Subtle Flowing Water Overlay -->
+            <div class="floating-water-layer" aria-hidden="true">
+              <svg class="water-track wave-flow-back" viewBox="0 0 2880 180" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="flowGradBack" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#5eead4" stop-opacity="0.24"/>
+                    <stop offset="50%" stop-color="#99f6e4" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#5eead4" stop-opacity="0.24"/>
+                  </linearGradient>
+                </defs>
+                <path fill="url(#flowGradBack)" d="M0,95 C360,155 540,35 900,95 C1170,140 1305,70 1440,95 C1800,155 1980,35 2340,95 C2610,140 2745,70 2880,95 L2880,180 L0,180 Z" />
+              </svg>
+              <svg class="water-track wave-flow-front" viewBox="0 0 2880 180" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="flowGradFront" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.28"/>
+                    <stop offset="50%" stop-color="#a7f3d0" stop-opacity="0.38"/>
+                    <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.28"/>
+                  </linearGradient>
+                </defs>
+                <path fill="url(#flowGradFront)" d="M0,120 C320,65 620,165 960,115 C1200,80 1320,135 1440,120 C1760,65 2060,165 2400,115 C2640,80 2760,135 2880,120 L2880,180 L0,180 Z" />
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 3: ALERTS ================= -->
+        <section id="view-alerts" class="subview-section">
+          <div class="subview-card">
+            <div class="panel-header-row">
+              <div class="panel-title-group">
+                <i data-lucide="bell-ring" style="width:20px;height:20px;color:#EA580C;"></i>
+                <h2 class="panel-title">Alert Log &amp; Notifications</h2>
+              </div>
+              <button class="btn btn-sm btn-outline-success rounded-pill px-3" id="ackAllAlertsBtn">
+                Mark All Read
+              </button>
+            </div>
+            <p class="text-muted small mb-3">
+              Simulated threshold events and sensor health notifications across your pond monitoring nodes.
+            </p>
+            <div class="d-flex flex-column gap-3" id="alertsListContainer">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4: SETTINGS ================= -->
+        <section id="view-settings" class="subview-section">
+          <div class="subview-card">
+            <div class="panel-header-row">
+              <div class="panel-title-group">
+                <i data-lucide="sliders" style="width:20px;height:20px;color:#1F8A43;"></i>
+                <h2 class="panel-title">Sensor Alert Thresholds &amp; Demo Preferences</h2>
+              </div>
+            </div>
+            <p class="text-muted small mb-3">
+              Adjust acceptable water quality thresholds for this prototype. Changes immediately update status evaluations.
+            </p>
+            <form id="settingsForm" class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="cfgTempMax">Max Temperature (°C)</label>
+                <input type="number" step="0.5" class="form-control" id="cfgTempMax" value="32.0" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="cfgTurbMax">Max Turbidity (NTU)</label>
+                <input type="number" step="0.5" class="form-control" id="cfgTurbMax" value="25.0" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="cfgDoMin">Min Dissolved O₂ (mg/L)</label>
+                <input type="number" step="0.1" class="form-control" id="cfgDoMin" value="5.0" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="cfgTdsMax">Max Salinity / TDS (ppm)</label>
+                <input type="number" step="10" class="form-control" id="cfgTdsMax" value="1500" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="cfgPhRange">pH Acceptable Range</label>
+                <input type="text" class="form-control" id="cfgPhRange" value="6.5 – 8.5" readonly />
+              </div>
+              <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="cfgLiveSimToggle" checked />
+                  <label class="form-check-label small fw-semibold" for="cfgLiveSimToggle">
+                    Auto-Tick Synthetic Readings (4s)
+                  </label>
+                </div>
+              </div>
+              <div class="col-12 d-flex align-items-center gap-2 pt-2">
+                <button type="submit" class="btn btn-success rounded-pill px-4">Save Preferences</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" id="resetSettingsBtn">Reset Defaults</button>
+                <span class="small text-success fw-semibold ms-2 d-none" id="settingsSavedMsg">Saved locally!</span>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 5: PROFILE ================= -->
+        <section id="view-profile" class="subview-section">
+          <div class="subview-card">
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="farmer-avatar-circle" style="width:58px;height:58px;">
+                <i data-lucide="user" style="width:28px;height:28px;"></i>
+              </div>
+              <div>
+                <h2 class="panel-title mb-0">Farmer Account</h2>
+                <div class="small text-muted">PondProof AI Smart Aquaculture • Frontend Prototype</div>
+              </div>
+            </div>
+            <div class="row g-3 small">
+              <div class="col-md-4">
+                <span class="text-muted d-block">Active Pond</span>
+                <strong id="profileActivePond">Pond A (Tilapia &amp; Carp)</strong>
+              </div>
+              <div class="col-md-4">
+                <span class="text-muted d-block">Pond Surface Area</span>
+                <strong>1.2 Acres (Depth: 1.8 m)</strong>
+              </div>
+              <div class="col-md-4">
+                <span class="text-muted d-block">Sensor Node</span>
+                <strong>Solar Buoy #01 (Simulated)</strong>
+              </div>
+              <div class="col-md-4">
+                <span class="text-muted d-block">Connected Sensors</span>
+                <strong>Temp, pH, TDS, Turbidity, Dissolved O₂</strong>
+              </div>
+              <div class="col-md-4">
+                <span class="text-muted d-block">Aeration Units</span>
+                <strong>2 Paddlewheel Aerators (Auto)</strong>
+              </div>
+              <div class="col-md-4">
+                <span class="text-muted d-block">Data Mode</span>
+                <span class="badge bg-success-subtle text-success rounded-pill">Synthetic Demo Dataset</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Logout Modal -->
+  <div id="logoutModal" class="logout-modal-overlay" aria-hidden="true">
+    <div class="logout-modal-card">
+      <div class="mb-2 text-success"><i data-lucide="log-out" style="width:32px;height:32px;"></i></div>
+      <h5 class="fw-bold mb-1" style="color:#0C3B22;">Sign out of PondProof AI?</h5>
+      <p class="small text-muted mb-3">You are currently viewing the synthetic frontend prototype.</p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button type="button" class="btn btn-light rounded-pill px-3" id="cancelLogoutBtn">Stay</button>
+        <button type="button" class="btn btn-success rounded-pill px-3" id="confirmLogoutBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

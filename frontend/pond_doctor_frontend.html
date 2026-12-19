@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PONDPROOF AI | Pond Doctor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --green-950:#063b28; --green-900:#074a30; --green-800:#0b603c;
+      --green-700:#16804a; --green-600:#20a354; --green-500:#36bd63;
+      --green-100:#e5f5e9; --green-50:#f3faf4; --ink:#163526;
+      --muted:#647568; --line:#e2ebe4; --white:#fff;
+      --shadow:0 10px 28px rgba(14,66,39,.09);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; color:var(--ink); background:#f3f7f2; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .app { min-height:100vh; display:flex; }
+    .sidebar {
+      width:250px; flex:0 0 250px; background:linear-gradient(180deg,#06452d 0%,#032f20 100%);
+      color:#fff; display:flex; flex-direction:column; min-height:100vh; padding:24px 15px 18px;
+      position:relative; overflow:hidden;
+    }
+    .brand { text-align:center; padding:4px 8px 28px; position:relative; z-index:1; }
+    .brand-logo { width:66px;height:66px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;
+      background:linear-gradient(135deg,#d7f7df,#2dbb75);color:#075332;border:3px solid #6dd79a; }
+    .brand-name { font-size:20px;font-weight:800;letter-spacing:.2px; }
+    .brand-tag { font-size:11px;color:#b9d5c5;margin-top:6px; }
+    .nav { display:grid; gap:8px; position:relative;z-index:1; }
+    .nav a { color:#dcece2;text-decoration:none;display:flex;align-items:center;gap:13px;padding:14px 15px;
+      border-radius:12px;font-size:14px;font-weight:600;transition:.2s; }
+    .nav a:hover { background:rgba(255,255,255,.1); }
+    .nav a.active { background:linear-gradient(110deg,#31bd5d,#219b45);color:#fff;box-shadow:0 5px 14px #021d1466; }
+    .nav .alert-count { margin-left:auto;background:#f04444;color:#fff;border-radius:20px;font-size:11px;padding:3px 7px; }
+    .sidebar-art { margin-top:auto;position:relative;z-index:1;padding:25px 2px 8px;text-align:center; }
+    .sidebar-art img { width:100%;max-height:190px;object-fit:contain;filter:drop-shadow(0 8px 15px #001a10); }
+    .powered { font-size:11px;line-height:1.6;color:#c9e3d2;margin-top:12px; }
+    .sidebar-wave { position:absolute;bottom:-50px;left:-70px;width:300px;height:180px;border-radius:50%;background:#0a7747;opacity:.22; }
+    .main { flex:1;min-width:0; }
+    .topbar { display:flex;align-items:center;justify-content:flex-end;gap:15px;padding:18px 30px;background:#ffffffd9;
+      border-bottom:1px solid #e7eee8;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px); }
+    .live { display:flex;align-items:center;gap:7px;background:#e7f7eb;color:#168348;padding:8px 12px;border-radius:25px;font-size:12px;font-weight:700; }
+    .live-dot { width:8px;height:8px;border-radius:50%;background:#22b45a;box-shadow:0 0 0 4px #bde9ca; }
+    .date { font-size:13px;color:#516456;display:flex;align-items:center;gap:8px; }
+    .profile { border-left:1px solid #dce5dd;padding-left:15px;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600; }
+    .avatar { width:34px;height:34px;border-radius:50%;background:#145a39;color:#fff;display:grid;place-items:center; }
+    .content { padding:25px 30px 35px;max-width:1600px;margin:auto; }
+    .hero { min-height:145px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 8px 25px;
+      background:linear-gradient(90deg,#f3f7f2ee,#f3f7f200),url('https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1500&q=80') center/cover;
+      border-radius:18px;margin-bottom:20px; }
+    .hero h1 { margin:0;font-size:clamp(27px,3vw,39px);letter-spacing:-1.2px;color:#08452c; }
+    .hero p { margin:8px 0 0;color:#486554;font-size:15px; }
+    .health-banner { background:#e3f5d8;border:1px solid #c7e7b7;border-radius:15px;padding:15px 19px;display:flex;align-items:center;gap:13px;box-shadow:var(--shadow); }
+    .banner-icon { width:45px;height:45px;border-radius:12px;background:#2eb95c;color:white;display:grid;place-items:center; }
+    .health-banner strong { display:block;font-size:14px;color:#125331; }
+    .health-banner span { display:block;font-size:12px;color:#52745a;margin-top:4px; }
+    .layout { display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.4fr);gap:18px; }
+    .card { background:#fff;border:1px solid #e5eee6;border-radius:18px;box-shadow:var(--shadow);overflow:hidden; }
+    .card-head { display:flex;align-items:center;gap:10px;padding:19px 21px 14px;font-weight:750;font-size:17px; }
+    .card-head i { color:#1b9a51; }
+    .card-sub { color:var(--muted);font-size:12px;padding:0 21px 15px; }
+    .upload-card { padding-bottom:17px; }
+    .dropzone { margin:0 20px;border:2px dashed #8ed6a5;border-radius:16px;background:linear-gradient(135deg,#f8fcf8,#eef8f0);
+      min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;transition:.2s; }
+    .dropzone.drag { border-color:#16994d;background:#e2f7e8; }
+    .upload-symbol { width:62px;height:62px;border-radius:17px;background:#d8f2e0;color:#189a4e;display:grid;place-items:center;margin-bottom:13px; }
+    .dropzone h3 { margin:0;font-size:15px; }
+    .dropzone p { margin:7px 0 15px;color:#6b7d70;font-size:12px; }
+    .btn { border:0;border-radius:30px;padding:11px 18px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:8px; }
+    .btn-primary { background:linear-gradient(110deg,#20a653,#168346);color:#fff;box-shadow:0 5px 12px #16834625; }
+    .btn-primary:hover { filter:brightness(1.05); }
+    .btn-light { background:#e9f6ed;color:#187c43; }
+    .file-note { text-align:center;color:#87958b;font-size:11px;margin:12px 20px 0; }
+    .preview { display:none;margin:14px 20px 0;border-radius:13px;overflow:hidden;position:relative; }
+    .preview img { width:100%;height:190px;object-fit:cover;display:block; }
+    .preview .remove { position:absolute;right:10px;top:10px;background:#fff;color:#34483b;border:0;border-radius:20px;padding:7px 9px; }
+    .analyze-row { display:flex;gap:10px;margin:15px 20px 0; }
+    .analyze-row .btn { flex:1;justify-content:center; }
+    .result-card { min-height:100%; }
+    .result-head { background:linear-gradient(110deg,#0d7743,#20a653);color:white;padding:17px 21px;display:flex;align-items:center;justify-content:space-between; }
+    .result-head .title { display:flex;align-items:center;gap:10px;font-weight:750;font-size:16px; }
+    .result-head .time { font-size:11px;background:#ffffff26;padding:6px 9px;border-radius:20px; }
+    .result-body { padding:20px;display:grid;grid-template-columns: minmax(140px,.8fr) minmax(0,1.3fr);gap:18px;align-items:center; }
+    .fish-preview { height:185px;border-radius:14px;background:linear-gradient(140deg,#dff5e6,#b9e7ce);display:grid;place-items:center;overflow:hidden; }
+    .fish-preview img { width:100%;height:100%;object-fit:cover; }
+    .empty-fish { text-align:center;color:#6aa883; }
+    .empty-fish i { width:64px;height:64px; }
+    .score-wrap { display:flex;align-items:center;gap:15px; }
+    .score-ring { --score:0deg;width:96px;height:96px;border-radius:50%;background:conic-gradient(#27ad59 var(--score),#dceee1 0);
+      display:grid;place-items:center;flex:0 0 auto; }
+    .score-inner { width:77px;height:77px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:23px;font-weight:800;color:#145d36; }
+    .score-label { color:#1a8c4a;font-weight:800;font-size:16px;margin-top:8px; }
+    .score-description { font-size:12px;color:#718174;margin-top:5px;line-height:1.5; }
+    .condition { margin-top:17px;border-top:1px solid #e4eee5;padding-top:14px; }
+    .condition small { color:#68796c;font-size:11px;display:block;margin-bottom:7px; }
+    .condition span { display:inline-flex;align-items:center;gap:6px;background:#e1f5e7;color:#178044;border-radius:22px;padding:7px 10px;font-size:12px;font-weight:700; }
+    .metrics { padding:0 20px 20px; }
+    .metric-row { display:grid;grid-template-columns:35px 1fr auto auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #edf2ed;font-size:12px; }
+    .metric-row:last-child { border-bottom:0; }
+    .metric-icon { width:30px;height:30px;border-radius:9px;display:grid;place-items:center; }
+    .metric-value { font-weight:750;font-size:13px; }
+    .status { background:#e0f4e6;color:#188246;border-radius:20px;padding:5px 8px;font-size:10px;font-weight:700; }
+    .lower { display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px; }
+    .disease-body { padding:0 20px 20px;display:flex;align-items:center;gap:15px; }
+    .disease-image { width:105px;height:105px;border-radius:50%;object-fit:cover;border:4px solid #d8f0df;flex:0 0 auto; }
+    .disease-status { font-weight:750;color:#17643a;font-size:14px; }
+    .disease-body p { color:#728075;font-size:12px;line-height:1.55;margin:7px 0 0; }
+    .suggestions { background:linear-gradient(130deg,#f4fbf5,#e6f7eb); }
+    .suggestion-list { padding:0 20px 20px;display:grid;gap:12px; }
+    .suggestion { display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;color:#365341; }
+    .suggestion i { color:#1da151;flex:0 0 auto;margin-top:1px; }
+    .treatment { background:linear-gradient(120deg,#fff,#eef9f1); }
+    .treatment-list { padding:0 20px 20px;display:grid;gap:12px; }
+    .step { display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#435b49;line-height:1.5; }
+    .step-num { width:23px;height:23px;border-radius:50%;background:#22a453;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;flex:0 0 auto; }
+    .disclaimer { margin-top:16px;color:#87958b;font-size:10px;line-height:1.5;text-align:center; }
+    .toast { display:none;position:fixed;bottom:22px;right:22px;background:#114c30;color:white;padding:13px 17px;border-radius:12px;box-shadow:var(--shadow);font-size:13px;z-index:20; }
+    @media(max-width:1100px) { .sidebar{width:215px;flex-basis:215px}.content{padding:20px}.layout{grid-template-columns:1fr}.result-body{grid-template-columns:180px 1fr} }
+    @media(max-width:760px) {
+      .app{display:block}.sidebar{width:100%;min-height:auto;height:auto;padding:12px 14px;display:block}
+      .brand{display:flex;align-items:center;text-align:left;padding:0 5px 12px;gap:10px}.brand-logo{width:42px;height:42px;margin:0;flex:0 0 auto}
+      .brand-name{font-size:16px}.brand-tag{font-size:10px}.nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:3px}
+      .nav a{white-space:nowrap;padding:10px 12px;font-size:12px}.nav a i{width:16px}.sidebar-art{display:none}
+      .topbar{padding:12px 15px;gap:10px}.date{font-size:11px}.profile{font-size:11px;padding-left:9px}.live{font-size:10px;padding:7px 9px}
+      .content{padding:14px}.hero{padding:16px 10px;min-height:120px;display:block}.hero h1{font-size:27px}.hero p{font-size:12px}
+      .health-banner{margin-top:14px;padding:10px 12px}.banner-icon{width:36px;height:36px}.health-banner strong{font-size:12px}.health-banner span{font-size:10px}
+      .lower{grid-template-columns:1fr}.result-body{grid-template-columns:1fr}.fish-preview{height:170px}.score-wrap{justify-content:center}.result-summary{text-align:center}
+      .metric-row{grid-template-columns:32px 1fr auto auto;font-size:11px;gap:7px}.metric-value{font-size:12px}
+    }
+    @media(max-width:390px){.date{display:none}.nav a{padding:9px}.nav a span{display:none}.nav a i{width:20px}.nav a.active span{display:inline}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><i data-lucide="waves" style="width:32px;height:32px"></i></div>
+      <div><div class="brand-name">PONDPROOF AI</div><div class="brand-tag">Smart Monitoring. Healthy Ponds.</div></div>
+    </div>
+    <nav class="nav">
+      <a href="#"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="#"><i data-lucide="chart-no-axes-column"></i><span>Analytics</span></a>
+      <a class="active" href="#"><i data-lucide="stethoscope"></i><span>Pond Doctor</span></a>
+      <a href="#"><i data-lucide="bell"></i><span>Alerts</span><b class="alert-count">12</b></a>
+      <a href="#"><i data-lucide="settings"></i><span>Settings</span></a>
+      <a href="#"><i data-lucide="user-round"></i><span>Profile</span></a>
+      <a href="#"><i data-lucide="log-out"></i><span>Logout</span></a>
+    </nav>
+    <div class="sidebar-art">
+      <img src="https://images.unsplash.com/photo-1524704654690-b56b9b7b3e8a?auto=format&fit=crop&w=700&q=85" alt="Fish swimming in water">
+      <div class="powered">🌱 Powered by AI<br>for Sustainable Aquaculture</div>
+    </div>
+    <div class="sidebar-wave"></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="live"><span class="live-dot"></span> Live</div>
+      <div class="date"><i data-lucide="calendar-days" size="16"></i><span id="dateTime">Loading date…</span></div>
+      <div class="profile"><div class="avatar"><i data-lucide="user-round"></i></div> Farmer <i data-lucide="chevron-down" size="15"></i></div>
+    </header>
+
+    <div class="content">
+      <section class="hero">
+        <div>
+          <h1><i data-lucide="stethoscope" style="vertical-align:-5px;color:#16864a"></i> Pond Doctor</h1>
+          <p>Analyze your fish health with AI</p>
+        </div>
+        <div class="health-banner">
+          <div class="banner-icon"><i data-lucide="shield-check"></i></div>
+          <div><strong>Pond Conditions are Healthy</strong><span>Upload a fish photo to start health analysis.</span></div>
+        </div>
+      </section>
+
+      <section class="layout">
+        <article class="card upload-card">
+          <div class="card-head"><i data-lucide="cloud-upload"></i> Upload Fish Image</div>
+          <div class="card-sub">Upload a clear photo of your fish for health analysis.</div>
+          <div class="dropzone" id="dropzone">
+            <div class="upload-symbol"><i data-lucide="image-plus" style="width:30px;height:30px"></i></div>
+            <h3>Drag & drop your image here</h3>
+            <p>or choose a photo from your device</p>
+            <button class="btn btn-primary" id="chooseBtn"><i data-lucide="folder-open"></i> Choose File</button>
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+          <div class="preview" id="preview"><img id="previewImg" alt="Uploaded fish preview"><button class="remove" id="removeBtn"><i data-lucide="x"></i> Remove</button></div>
+          <div class="file-note">Supported formats: JPG, PNG, WEBP · Max size: 5 MB</div>
+          <div class="analyze-row">
+            <button class="btn btn-primary" id="analyzeBtn" disabled><i data-lucide="scan-search"></i> Analyze Fish</button>
+            <button class="btn btn-light" id="resetBtn"><i data-lucide="rotate-ccw"></i> Reset</button>
+          </div>
+        </article>
+
+        <article class="card result-card">
+          <div class="result-head"><div class="title"><i data-lucide="sparkles"></i> AI Analysis Result</div><div class="time" id="analysisTime">Awaiting image</div></div>
+          <div class="result-body">
+            <div class="fish-preview" id="fishResult">
+              <div class="empty-fish"><i data-lucide="fish"></i><div style="font-size:12px;margin-top:8px">Fish image preview</div></div>
+            </div>
+            <div class="result-summary">
+              <div class="score-wrap">
+                <div class="score-ring" id="scoreRing"><div class="score-inner" id="score">--</div></div>
+                <div><div style="font-size:12px;color:#708174">Fish Health Score</div><div class="score-label" id="scoreLabel">Waiting for scan</div><div class="score-description" id="scoreDescription">Upload an image and run analysis to see results.</div></div>
+              </div>
+              <div class="condition"><small>Detected Condition</small><span id="condition"><i data-lucide="circle-help"></i> No analysis yet</span></div>
+            </div>
+          </div>
+          <div class="metrics">
+            <div class="card-head" style="padding:0 0 7px;font-size:14px"><i data-lucide="activity"></i> Fish Health Metrics</div>
+            <div class="metric-row"><div class="metric-icon" style="background:#fff0ed;color:#ef5a49"><i data-lucide="thermometer"></i></div><span>Temperature</span><b class="metric-value">28.5 °C</b><span class="status">Normal</span></div>
+            <div class="metric-row"><div class="metric-icon" style="background:#e7f4ff;color:#3297e8"><i data-lucide="droplet"></i></div><span>pH Level</span><b class="metric-value">7.2</b><span class="status">Normal</span></div>
+            <div class="metric-row"><div class="metric-icon" style="background:#e5f8f7;color:#16a6a0"><i data-lucide="waves"></i></div><span>Turbidity</span><b class="metric-value">12.8 NTU</b><span class="status">Normal</span></div>
+            <div class="metric-row"><div class="metric-icon" style="background:#eaf1ff;color:#5485e9"><i data-lucide="wind"></i></div><span>Dissolved O₂</span><b class="metric-value">6.8 mg/L</b><span class="status">Normal</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="lower">
+        <article class="card">
+          <div class="card-head"><i data-lucide="bug"></i> Disease Detection <button class="btn btn-light" style="margin-left:auto;padding:7px 10px;font-size:11px" id="detailsBtn">View Details <i data-lucide="arrow-right" size="14"></i></button></div>
+          <div class="disease-body">
+            <img class="disease-image" src="https://images.unsplash.com/photo-1524704654690-b56b9b7b3e8a?auto=format&fit=crop&w=350&q=80" alt="Fish close-up">
+            <div><div class="disease-status" id="diseaseStatus">Awaiting image analysis</div><p id="diseaseText">Upload a clear fish photo. The AI result will appear here after analysis.</p></div>
+          </div>
+        </article>
+
+        <article class="card suggestions">
+          <div class="card-head"><i data-lucide="lightbulb"></i> AI Suggestions</div>
+          <div class="suggestion-list">
+            <div class="suggestion"><i data-lucide="circle-check"></i><span>Maintain water quality within the recommended range.</span></div>
+            <div class="suggestion"><i data-lucide="circle-check"></i><span>Monitor fish behavior and feeding activity daily.</span></div>
+            <div class="suggestion"><i data-lucide="circle-check"></i><span>Keep pH and dissolved oxygen levels stable.</span></div>
+            <div class="suggestion"><i data-lucide="circle-check"></i><span>If symptoms are visible, isolate affected fish when appropriate and seek expert advice.</span></div>
+            <div class="suggestion"><i data-lucide="circle-check"></i><span>Take a new photo in good lighting if the first image is unclear.</span></div>
+          </div>
+        </article>
+
+        <article class="card treatment">
+          <div class="card-head"><i data-lucide="flask-conical"></i> Treatment Guide (If Needed)</div>
+          <div class="card-sub">General next steps. Confirm diagnosis before applying medication.</div>
+          <div class="treatment-list">
+            <div class="step"><div class="step-num">1</div><span>Check water parameters and compare with the suitable range for your fish species.</span></div>
+            <div class="step"><div class="step-num">2</div><span>Observe affected fish for unusual swimming, spots, wounds, or appetite changes.</span></div>
+            <div class="step"><div class="step-num">3</div><span>Improve aeration and avoid sudden changes in water conditions.</span></div>
+            <div class="step"><div class="step-num">4</div><span>Consult an aquaculture or fish-health specialist before using treatments.</span></div>
+          </div>
+        </article>
+      </section>
+      <div class="disclaimer">PONDPROOF AI Pond Doctor · Image-based results are indicative only and do not replace professional fish-health diagnosis.<br>Sensor values and demo analysis shown here are sample data until connected to your Flask backend.</div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  lucide.createIcons();
+  const fileInput = document.getElementById('fileInput');
+  const chooseBtn = document.getElementById('chooseBtn');
+  const dropzone = document.getElementById('dropzone');
+  const preview = document.getElementById('preview');
+  const previewImg = document.getElementById('previewImg');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const fishResult = document.getElementById('fishResult');
+  let selectedFile = null;
+
+  function updateDate() {
+    const now = new Date();
+    document.getElementById('dateTime').textContent = now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) + ' • ' +
+      now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  }
+  updateDate();
+
+  function toast(message) {
+    const el = document.getElementById('toast');
+    el.textContent = message; el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  chooseBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+  ['dragenter','dragover'].forEach(event => dropzone.addEventListener(event,e => {e.preventDefault();dropzone.classList.add('drag');}));
+  ['dragleave','drop'].forEach(event => dropzone.addEventListener(event,e => {e.preventDefault();dropzone.classList.remove('drag');}));
+  dropzone.addEventListener('drop',e => handleFile(e.dataTransfer.files[0]));
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { toast('Please choose a JPG, PNG, or WEBP image.'); return; }
+    if (file.size > 5 * 1024 * 1024) { toast('Image size must be 5 MB or less.'); return; }
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      preview.style.display = 'block';
+      fishResult.innerHTML = '<img src="' + e.target.result + '" alt="Fish uploaded for analysis">';
+      analyzeBtn.disabled = false;
+      analyzeBtn.innerHTML = '<i data-lucide="scan-search"></i> Analyze Fish';
+      lucide.createIcons();
+      document.getElementById('analysisTime').textContent = 'Image uploaded';
+      toast('Fish image uploaded successfully.');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('removeBtn').addEventListener('click', resetUpload);
+  document.getElementById('resetBtn').addEventListener('click', resetUpload);
+
+  function resetUpload() {
+    selectedFile = null; fileInput.value = ''; preview.style.display = 'none'; previewImg.src = '';
+    fishResult.innerHTML = '<div class="empty-fish"><i data-lucide="fish"></i><div style="font-size:12px;margin-top:8px">Fish image preview</div></div>';
+    analyzeBtn.disabled = true; analyzeBtn.innerHTML = '<i data-lucide="scan-search"></i> Analyze Fish';
+    document.getElementById('score').textContent = '--';
+    document.getElementById('scoreRing').style.setProperty('--score','0deg');
+    document.getElementById('scoreLabel').textContent = 'Waiting for scan';
+    document.getElementById('scoreDescription').textContent = 'Upload an image and run analysis to see results.';
+    document.getElementById('condition').innerHTML = '<i data-lucide="circle-help"></i> No analysis yet';
+    document.getElementById('diseaseStatus').textContent = 'Awaiting image analysis';
+    document.getElementById('diseaseText').textContent = 'Upload a clear fish photo. The AI result will appear here after analysis.';
+    document.getElementById('analysisTime').textContent = 'Awaiting image';
+    lucide.createIcons();
+  }
+
+  analyzeBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    analyzeBtn.disabled = true;
+    analyzeBtn.innerHTML = '<i data-lucide="loader-circle"></i> Scanning image…';
+    lucide.createIcons();
+    document.getElementById('analysisTime').textContent = 'Analyzing…';
+
+    // DEMO ONLY: Replace this timeout and sample result with a POST request to your Flask AI endpoint.
+    // Example: const formData = new FormData(); formData.append('image', selectedFile);
+    // const response = await fetch('/api/pond-doctor/analyze', { method:'POST', body:formData });
+    // const result = await response.json(); then render result fields below.
+    await new Promise(resolve => setTimeout(resolve, 1600));
+
+    const demoScore = 95;
+    document.getElementById('score').textContent = demoScore + '%';
+    document.getElementById('scoreRing').style.setProperty('--score',(demoScore * 3.6) + 'deg');
+    document.getElementById('scoreLabel').textContent = 'Healthy';
+    document.getElementById('scoreDescription').textContent = 'Demo result: fish appears healthy based on sample analysis.';
+    document.getElementById('condition').innerHTML = '<i data-lucide="circle-check"></i> No visible issue detected (demo)';
+    document.getElementById('diseaseStatus').textContent = 'Demo: No disease detected';
+    document.getElementById('diseaseText').textContent = 'This is a placeholder result. Connect your trained image model to identify visible symptoms reliably.';
+    document.getElementById('analysisTime').textContent = 'Demo scan complete';
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = '<i data-lucide="scan-search"></i> Analyze Again';
+    lucide.createIcons();
+    toast('Demo scan complete. Connect Flask for real AI analysis.');
+  });
+
+  document.getElementById('detailsBtn').addEventListener('click', () => toast('Detailed disease report can be connected to your Flask API.'));
+</script>
+</body>
+</html>

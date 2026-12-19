@@ -1,0 +1,94 @@
+That table is supposed to stay still when you turn your knobs! Here is why, and what it is actually doing:
+
+1. Why it doesn't change when you twist knobs
+
+Look at the two different parts inside that card in your screenshot:
+
+Top Strip (LIVE DO | LIVE ML DIAGNOSIS | RISK / TRUST) → LIVE:
+This does change in real time whenever you turn your knobs (in your screenshot it is currently showing 3.10 mg/L and Nighttime Algal Respiration & O₂ Depletion).
+Below it (Classification Report Table & Confusion Matrix) → EXAM SCORECARD:
+This table is not a live sensor monitor—it is a 40-question accuracy test (benchmark) required by R2 Check #2 in your hackathon PDF:
+
+"On a test stream with 20 injected faults and 20 real anomalies, each class is identified with ≥ 80% accuracy."
+
+It only updates when you click Run 20+20 Test Stream ▶, because it grades your AI engine against a fixed set of 20 faults + 20 pond anomalies. Turning one live knob shouldn't change your model's 40-case exam grade.
+2. What Each Row and Column Means (For Your Mentor Demo)
+
+When you click Run 20+20 Test Stream ▶, the backend runs 40 test cases (20 sensor faults + 20 real pond problems) through your detection code and prints this report card:
+
+Rows (N = number of test cases):
+
+STUCK SENSOR (N = 7): 7 frozen-sensor test streams
+DRIFTING SENSOR (N = 7): 7 slowly-drifting-sensor test streams
+SPIKING SENSOR (N = 6): 6 sudden-spike test streams (7 + 7 + 6 = 20 faults)
+POND PROBLEM (N = 20): 20 real pond crisis streams (nighttime DO crash, algal bloom, thermal stress, organic decay, rain dilution)
+
+Columns (how well your AI did):
+
+Accuracy: % of those N cases identified correctly (must be ≥ 80% for every row to get PASS).
+Precision: When your AI predicts that class, how often it was right (no false alarms).
+Recall: Out of all actual cases of that class, how many your AI caught (no missed problems).
+F1: Combined balance of Precision and Recall.
+
+Bottom Box (2×2 Binary Confusion Matrix):
+
+Fault → Fault = 20: All 20 broken sensors were correctly caught as sensor faults.
+Fault → Pond = 0: 0 broken sensors triggered a false pond emergency.
+Pond → Fault = 0: 0 real pond crises were mistakenly dismissed as sensor faults.
+Pond → Pond = 20: All 20 real pond crises were correctly identified as pond problems.
+Quick Summary for Your Presentation
+Top Banner + Live Strip + DO Graph = Live real-time monitoring (updates every time you change a knob).
+Classification Report Table + Confusion Matrix = Proof of model accuracy on 20 faults + 20 anomalies (runs when you click Run 20+20 Test Stream ▶).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+1. Which Knobs & Switches Affect the DO Crash Graph (#r2DoChart)
+ESP32 Hardware Knobs (esp32_5knob_leds.ino):
+Knob 1 — Dissolved Oxygen (GPIO33): Directly sets Current DO, updates the observed points, and shifts the entire forecast curve and lead time.
+Knob 2 — Temperature (GPIO36) & Knob 5 — Turbidity (GPIO32) (plus Knob 4 Salinity GPIO35): Higher temperature and higher turbidity steepen the downward slope so DO crashes faster.
+Mobile Controller (/mobile in mobile.html) & Settings (index.html):
+⚙️ Aerator: ON / OFF switch (and Settings → Aerator Motor): Switching the aerator OFF increases DO depletion speed.
+☀️ Daylight / 🌙 Night switch: Switching to 🌙 Night (< 800 lux) increases respiration loss because photosynthesis stops.
+DO Min threshold / Species Selection (Settings): Moves the red dashed Safe Floor line (default 5.0 mg/L for Whiteleg Shrimp).
+R2 Demo Buttons: ☾ Inject Night DO Crash, ✿ Inject Algal Bloom, and ⟳ Reset Normal also feed readings directly into the live engine.
+2. On What Bases Is the DO Crash Calculated?
+
+Inside _compute_live_do_prediction() (pondproof_engine.py), the predictor calculates the crash using 5 real-time physical & trend factors:
+
+Immediate Threshold Check (Current DO vs. Safe Floor):
+If Current DO < Safe Floor (e.g., < 5.0 mg/L), a crash is already happening → reports 0.00 hrs (CRITICAL NOW).
+Recent Live DO Trend (obs_delta):
+Checks the last 6 live DO readings in self.history. If DO is actively falling (obs_delta < -0.1 mg/L), that downward slope accelerates the predicted crash rate.
+Thermal & Salinity Oxygen Physics (Benson–Krause + Temp):
+Higher water temperature (> 26 °C) increases fish/shrimp metabolic oxygen demand (-0.06 mg/L/hr per °C) and reduces theoretical DO saturation (do_sat), increasing the oxygen deficit.
+Turbidity / Biological Load (turbidity_ntu):
+Higher turbidity (> 40 NTU) adds plankton/organic decay oxygen demand (-0.004 mg/L/hr per NTU).
+Aerator & Day/Night Context:
+Aerator OFF adds -0.35 mg/L/hr loss; Nighttime (< 800 lux) adds -0.15 mg/L/hr loss.
+From those combined factors, it projects DO every 15 minutes (+0.25h to +3.00h) at the net rate (bounded between -0.18 and -2.20 mg/L/hr) and interpolates the exact Lead Time where the curve crosses below the red dashed Safe Floor.
+
+
+
+
+
+

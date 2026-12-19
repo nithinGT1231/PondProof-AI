@@ -1,0 +1,143 @@
+{
+  "model_type": "RandomForestClassifier + IsolationForest",
+  "dataset_rows": 6300,
+  "train_rows": 5040,
+  "test_rows": 1260,
+  "classes": [
+    "balanced_productive",
+    "nighttime_respiration_depletion",
+    "aeration_circulation_deficit",
+    "excessive_algal_bloom",
+    "organic_decay_bloom_crash",
+    "thermal_oxygen_stress",
+    "freshwater_dilution_shock"
+  ],
+  "raw_inputs": [
+    "do_mg_l",
+    "temp_c",
+    "ph",
+    "tds_ppt",
+    "turbidity_ntu",
+    "light_lux"
+  ],
+  "engineered_features": [
+    "do_mg_l",
+    "temp_c",
+    "ph",
+    "tds_ppt",
+    "turbidity_ntu",
+    "light_log",
+    "do_sat_mg_l",
+    "do_sat_deficit",
+    "ph_dev_from_8",
+    "is_low_light"
+  ],
+  "classifier_metrics": {
+    "test_accuracy": 0.9984,
+    "macro_f1": 0.9984,
+    "cv_accuracy_mean": 0.9981,
+    "cv_accuracy_std": 0.0014
+  },
+  "anomaly_detector_metrics": {
+    "binary_accuracy": 0.9032,
+    "binary_f1": 0.9405
+  },
+  "feature_importances": {
+    "ph_dev_from_8": 0.1326,
+    "do_mg_l": 0.1261,
+    "ph": 0.1232,
+    "temp_c": 0.1157,
+    "do_sat_mg_l": 0.1005,
+    "tds_ppt": 0.1005,
+    "turbidity_ntu": 0.0925,
+    "light_log": 0.09,
+    "do_sat_deficit": 0.0691,
+    "is_low_light": 0.0498
+  },
+  "per_class_f1": {
+    "balanced_productive": 1.0,
+    "nighttime_respiration_depletion": 0.9972,
+    "aeration_circulation_deficit": 0.9972,
+    "excessive_algal_bloom": 1.0,
+    "organic_decay_bloom_crash": 0.9972,
+    "thermal_oxygen_stress": 0.9972,
+    "freshwater_dilution_shock": 1.0
+  },
+  "confusion_matrix": {
+    "labels": [
+      "balanced_productive",
+      "nighttime_respiration_depletion",
+      "aeration_circulation_deficit",
+      "excessive_algal_bloom",
+      "organic_decay_bloom_crash",
+      "thermal_oxygen_stress",
+      "freshwater_dilution_shock"
+    ],
+    "matrix": [
+      [
+        180,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        180,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        179,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        180,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        179,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        180,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        180
+      ]
+    ]
+  },
+  "training_note": "Trained on synthetic domain-grounded shrimp aquaculture profiles. Field calibration with real pond telemetry is required before farm deployment."
+}
