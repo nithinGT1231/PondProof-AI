@@ -56,7 +56,7 @@ flowchart TB
 | **R3 · Guided Investigation & PDF** | Anomaly-specific 4-step checklists (`Aerator`, `Feeding`, `Water Exchange`, `Verification`) in English & Telugu, `+30 min` follow-up recovery logging, and downloadable **ReportLab Weekly PDF** summaries. | `backend/pondproof_engine.py`, `backend/server.py` |
 | **R4 · RBAC & Farm Security** | `farmer`, `technician`, and `admin` roles with **403 Forbidden** enforcement, strict input validation (**400**), endpoint burst rate limiting (**429**), salted PBKDF2-SHA256 password hashing, `.env` secret isolation, and **Admin-only Critical Action Audit Log**. UI cleanly splits **Farmer** vs. **Technician** views. | `backend/security_r4.py`, `backend/server.py` |
 | **R5 · Multilingual & Mobile A11y** | Full UI & **HD Voice TTS** (`gTTS` / `edge-tts`) across English, Telugu, Hindi (+ Tamil, Kannada, Malayalam, Bengali, Odia), bold Indic Noto Sans typography, zero horizontal scroll at `360px`, interactive 4-step onboarding guide, plus native **Android Farmer Companion APK** (`PondProof-AI.apk`) with live notifications & emergency siren. | `frontend/i18n_r5.js`, `android_app/` |
-| **NFR · Perf, Tests & One-Cmd Setup** | Sub-second E2E alerts (`max 130.94 ms` < 60s target), `77.33%` automated backend test coverage (`pytest-cov` >= 60% rule), E2E HTTP/UI integration tests, `Dockerfile` + `docker-compose.yml`, and `start_project.bat` / `start.sh`. | `tests/test_pondproof.py`, `tests/perf_benchmark.py`, `docker-compose.yml` |
+| **NFR · Perf, Tests & One-Cmd Setup** | Sub-second E2E alerts (`max 115.08 ms` < 60s target), `77.33%` automated backend test coverage (`pytest-cov` >= 60% rule), E2E HTTP/UI integration tests, `Dockerfile` + `docker-compose.yml`, and `start_project.bat` / `start.sh`. | `tests/test_pondproof.py`, `tests/perf_benchmark.py`, `docker-compose.yml` |
 
 ---
 
@@ -138,7 +138,7 @@ Copy `.env.example` to `.env` (automatic when using `start_project.bat` / `start
    python -u tests/perf_benchmark.py
    ```
 
-See [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.33%`), alert latency (`42.48 ms – 130.94 ms`), and burst throughput (`40.3 req/s`).
+See [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.33%`), alert latency (`73.48 ms – 115.08 ms`), and burst throughput (`44.5 req/s`).
 
 ---
 

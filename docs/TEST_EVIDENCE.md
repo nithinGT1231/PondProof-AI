@@ -41,7 +41,7 @@ backend/whatsapp_notifier.py     204     84    59%
 --------------------------------------------------
 TOTAL                           4062    921    77%
 Required test coverage of 60% reached. Total coverage: 77.33%
-============================= 9 passed in 48.41s ==============================
+======================== 9 passed in 60.93s (0:01:00) =========================
 ```
 
 ---
@@ -56,13 +56,13 @@ python -u tests/perf_benchmark.py
 **Observed Output:**
 ```text
 === PONDPROOF AI NFR PERFORMANCE REPORT ===
-Alert E2E Latency (20 cycles) : min=42.48 ms | p50=99.79 ms | p95=119.97 ms | max=130.94 ms (Target < 60000 ms -> PASS)
-Read Burst (100 requests)     : p95=41.14 ms | throughput=40.3 req/s (Errors: 0 -> PASS)
-R2 20+20 ML Benchmark         : 1907.34 ms | 80% Rule PASS (100.0% binary / 100.0% 4-class)
+Alert E2E Latency (20 cycles) : min=73.48 ms | p50=95.31 ms | p95=113.96 ms | max=115.08 ms (Target < 60000 ms -> PASS)
+Read Burst (100 requests)     : p95=42.18 ms | throughput=44.5 req/s (Errors: 0 -> PASS)
+R2 20+20 ML Benchmark         : 1941.25 ms | 80% Rule PASS (100.0% binary / 100.0% 4-class)
 ```
 
-- **Alert-Under-1-Minute Target:** Worst-case telemetry-to-emergency-alert latency was **130.94 ms (~0.13 s)** vs. the 60,000 ms (1 minute) threshold.
-- **20+20 Fault vs. Anomaly ML Benchmark:** Completed in **1.91 s** with **100.0%** binary accuracy and **100.0%** 4-class accuracy (`all_classes_pass_80 = True`).
+- **Alert-Under-1-Minute Target:** Worst-case telemetry-to-emergency-alert latency was **115.08 ms (~0.12 s)** vs. the 60,000 ms (1 minute) threshold.
+- **20+20 Fault vs. Anomaly ML Benchmark:** Completed in **1.94 s** with **100.0%** binary accuracy and **100.0%** 4-class accuracy (`all_classes_pass_80 = True`).
 
 ---
 

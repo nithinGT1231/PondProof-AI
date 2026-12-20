@@ -26,4 +26,5 @@ android_app/local.properties
 android_app/build/
 android_app/app/build/
 *.apk
+!PondProof-AI.apk
 *.aab
