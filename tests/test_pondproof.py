@@ -838,12 +838,29 @@ def test_r3_guided_investigation_telugu_and_pdf() -> None:
                     assert fu_res["status"] == "RECOVERED"
                     assert fu_res["reading_30m"]["do_mg_l"] == 6.6
 
-                    # 3) Weekly ReportLab PDF returns valid PDF bytes
+                    # 3) Weekly 7-Day Analytics PDF (EN & Telugu, 3-line farmer summary, no alert/log clutter)
+                    en_summary = engine.get_weekly_analytics_summary(lang="en")
+                    assert len(en_summary["three_line_summary"]) == 3
+                    assert len(en_summary["channel_stats"]) == 5
+                    assert len(en_summary["daily_breakdown"]) >= 1
+                    te_summary = engine.get_weekly_analytics_summary(lang="te")
+                    assert te_summary["lang"] == "te"
+                    assert len(te_summary["three_line_summary"]) == 3
+                    assert any("\u0c00" <= ch <= "\u0c7f" for ch in "".join(te_summary["three_line_summary"]))
+
                     pdf_res = client.get("http://127.0.0.1:18769/api/requirements/r3/weekly-pdf")
                     assert pdf_res.status_code == 200
                     assert "application/pdf" in pdf_res.headers.get("content-type", "")
                     assert pdf_res.content.startswith(b"%PDF-")
                     assert len(pdf_res.content) > 1000
+                    assert b"Logged Alerts" not in pdf_res.content
+
+                    pdf_te_res = client.get("http://127.0.0.1:18769/api/requirements/r3/weekly-pdf?lang=te")
+                    assert pdf_te_res.status_code == 200
+                    assert "application/pdf" in pdf_te_res.headers.get("content-type", "")
+                    assert "pondproof_weekly_report_te.pdf" in pdf_te_res.headers.get("content-disposition", "")
+                    assert pdf_te_res.content.startswith(b"%PDF-")
+                    assert len(pdf_te_res.content) > 1000
             finally:
                 holder["loop"].call_soon_threadsafe(holder["loop"].stop)
                 t.join(timeout=3.0)
@@ -852,7 +869,12 @@ def test_r3_guided_investigation_telugu_and_pdf() -> None:
             assert 'id="r3AnalyticsHub"' in html
             assert 'id="r3StepsList"' in html
             assert 'id="r3DownloadPdfBtn"' in html
+            assert 'id="analyticsWeeklyPdfBtn"' in html
             assert 'id="reqPanel-R3"' not in html
+            i18n_js = (ROOT_DIR / "frontend" / "i18n_r5.js").read_text(encoding="utf-8")
+            assert "/api/requirements/r3/weekly-pdf?lang=" in i18n_js
+            app_js = (ROOT_DIR / "frontend" / "app.js").read_text(encoding="utf-8")
+            assert "analyticsWeeklyPdfBtn" in app_js and "r3DownloadPdfBtn" in app_js
             del engine
             gc.collect()
             print("R3 guided investigation, +30m recovery, Telugu & ReportLab PDF checks passed.")
@@ -1010,6 +1032,16 @@ def test_emergency_alarm_and_android_companion() -> None:
             assert "android-embed" in js
             assert "allowedMobileViews" in js
             assert "loadR4AuditLogs" in js
+            # Guard against duplicate top-level let/const/class/function declarations breaking app.js
+            import re
+            for js_rel in ("frontend/app.js", "frontend/i18n_r5.js"):
+                seen_decls: dict[str, int] = {}
+                for line_idx, js_line in enumerate((ROOT_DIR / js_rel).read_text(encoding="utf-8").splitlines(), 1):
+                    m_decl = re.match(r"^(let|const|class|function)\s+([A-Za-z_$][A-Za-z0-9_$]*)", js_line)
+                    if m_decl:
+                        sym = m_decl.group(2)
+                        assert sym not in seen_decls, f"Duplicate top-level '{sym}' in {js_rel} at line {line_idx} (first at {seen_decls[sym]})"
+                        seen_decls[sym] = line_idx
             css = (ROOT_DIR / "frontend" / "styles.css").read_text(encoding="utf-8")
             assert 'body[data-pond-role="farmer"] .role-tech-only' in css
             assert "body.android-embed .hero-top-bar" in css
@@ -1041,13 +1073,20 @@ def test_emergency_alarm_and_android_companion() -> None:
                 "android_app/app/src/main/res/layout/dialog_pond_assistant.xml",
                 "android_app/app/src/main/res/drawable/ic_mic_assistant.xml",
                 "android_app/app/src/main/res/drawable/bg_assistant_fab.xml",
+                "android_app/app/src/main/res/drawable/ic_pond_logo.xml",
+                "android_app/app/src/main/res/drawable/bg_bottom_nav.xml",
+                "android_app/app/src/main/res/drawable/bg_dialog_surface.xml",
             ):
                 assert (ROOT_DIR / rel_assistant).exists(), f"Missing {rel_assistant}"
+            assert "webLoadingOverlay" in activity_xml and "v1.6" in activity_xml
+            app_gradle = (ROOT_DIR / "android_app/app/build.gradle.kts").read_text(encoding="utf-8")
+            assert 'versionName = "1.6"' in app_gradle
             manifest_txt = (ROOT_DIR / "android_app/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
             assert 'android:scheme="pondproof"' in manifest_txt and 'android.app.shortcuts' in manifest_txt
             main_kt = (ROOT_DIR / "android_app/app/src/main/java/com/pondproof/companion/MainActivity.kt").read_text(encoding="utf-8")
             assert "RecognizerIntent.ACTION_RECOGNIZE_SPEECH" in main_kt and "/api/assistant/ask" in main_kt and "TextToSpeech" in main_kt
             assert "mediaPlaybackRequiresUserGesture = false" in main_kt and "onShowFileChooser" in main_kt and "PondAndroidBridge" in main_kt
+            assert "setDownloadListener" in main_kt and "webLoadingOverlay" in main_kt
             guard_kt = (ROOT_DIR / "android_app/app/src/main/java/com/pondproof/companion/PondGuardService.kt").read_text(encoding="utf-8")
             assert "CHANNEL_WARNING_ID" in guard_kt and "WARN_NOTIF_ID" in guard_kt and "ACTION_EMERGENCY_ALERT" in guard_kt and "ACTION_EMERGENCY_DISMISSED" in guard_kt
             em_status = engine.get_emergency_status()

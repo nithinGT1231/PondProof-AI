@@ -7,7 +7,7 @@
     android:background="#F4F6F0"
     android:orientation="vertical">
 
-    <!-- Sleek Branded Top App Bar -->
+    <!-- Sleek Branded Top App Bar (v1.6) -->
     <LinearLayout
         android:id="@+id/appHeaderBar"
         android:layout_width="match_parent"
@@ -20,28 +20,47 @@
         android:paddingVertical="10dp">
 
         <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_pond_alert" />
+            android:src="@drawable/ic_pond_logo" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="9dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="PONDPROOF AI"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="PONDPROOF AI"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_badge_soft"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="1dp"
+                    android:text="v1.6"
+                    android:textColor="#ECFEFF"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/guardStatusText"
@@ -81,7 +100,7 @@
             android:src="@drawable/ic_settings" />
     </LinearLayout>
 
-    <!-- Live PondProof Web Dashboard (Real-Time Synced from Laptop Server) + Google Voice Assistant FAB -->
+    <!-- Live PondProof Web Dashboard + Smooth Loading Splash + Google Voice Assistant FAB -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -90,7 +109,50 @@
         <WebView
             android:id="@+id/pondWebView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:overScrollMode="never" />
+
+        <!-- Native Smooth Loading Splash Overlay -->
+        <LinearLayout
+            android:id="@+id/webLoadingOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#F4F6F0"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <ImageView
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_pond_logo" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="PONDPROOF AI"
+                android:textColor="#064E3B"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/webLoadingSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Syncing Live Pond Telemetry (v1.6)..."
+                android:textColor="#0F766E"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="16dp"
+                android:indeterminateTint="#0D9488" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/askAssistantFab"
@@ -132,10 +194,11 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:background="@drawable/bg_bottom_nav"
         android:elevation="10dp"
         android:visibility="gone"
         app:itemIconTint="#0D9488"
+        app:itemRippleColor="#CCFBF1"
         app:itemTextColor="#064E3B"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />

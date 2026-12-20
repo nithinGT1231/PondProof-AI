@@ -56,7 +56,7 @@ flowchart TB
 | **R3 · Guided Investigation & PDF** | Anomaly-specific 4-step checklists (`Aerator`, `Feeding`, `Water Exchange`, `Verification`) in English & Telugu, `+30 min` follow-up recovery logging, and downloadable **ReportLab Weekly PDF** summaries. | `backend/pondproof_engine.py`, `backend/server.py` |
 | **R4 · RBAC & Farm Security** | `farmer`, `technician`, and `admin` roles with **403 Forbidden** enforcement, strict input validation (**400**), endpoint burst rate limiting (**429**), salted PBKDF2-SHA256 password hashing, `.env` secret isolation, and **Admin-only Critical Action Audit Log**. UI cleanly splits **Farmer** vs. **Technician** views. | `backend/security_r4.py`, `backend/server.py` |
 | **R5 · Multilingual & Mobile A11y** | Full UI & **HD Voice TTS** (`gTTS` / `edge-tts`) across English, Telugu, Hindi (+ Tamil, Kannada, Malayalam, Bengali, Odia), bold Indic Noto Sans typography, zero horizontal scroll at `360px`, interactive 4-step onboarding guide, plus native **Android Farmer Companion APK** (`PondProof-AI.apk`) with live notifications & emergency siren. | `frontend/i18n_r5.js`, `android_app/` |
-| **NFR · Perf, Tests & One-Cmd Setup** | Sub-second E2E alerts (`max 115.08 ms` < 60s target), `77.33%` automated backend test coverage (`pytest-cov` >= 60% rule), E2E HTTP/UI integration tests, `Dockerfile` + `docker-compose.yml`, and `start_project.bat` / `start.sh`. | `tests/test_pondproof.py`, `tests/perf_benchmark.py`, `docker-compose.yml` |
+| **NFR · Perf, Tests & One-Cmd Setup** | Sub-second E2E alerts (`max 109.25 ms` < 60s target), `77.26%` automated backend test coverage (`pytest-cov` >= 60% rule), E2E HTTP/UI integration tests, `Dockerfile` + `docker-compose.yml`, and `start_project.bat` / `start.sh`. | `tests/test_pondproof.py`, `tests/perf_benchmark.py`, `docker-compose.yml` |
 
 ---
 
@@ -138,13 +138,13 @@ Copy `.env.example` to `.env` (automatic when using `start_project.bat` / `start
    python -u tests/perf_benchmark.py
    ```
 
-See [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.33%`), alert latency (`73.48 ms – 115.08 ms`), and burst throughput (`44.5 req/s`).
+See [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.26%`), alert latency (`54.87 ms – 109.25 ms`), and burst throughput (`52.6 req/s`).
 
 ---
 
 ## Android Companion App (Farmer Edition — `PondProof-AI.apk`)
 
-- Located in `android_app/` with pre-built root APK [PondProof-AI.apk](PondProof-AI.apk) (`v1.5`, `versionCode 6`).
+- Located in `android_app/` with pre-built root APK [PondProof-AI.apk](PondProof-AI.apk) (`v1.6`, `versionCode 7`).
 - Mirrors the **Farmer role** across 5 bottom tabs (**Dashboard**, **Analytics**, **AI Advice**, **Doctor**, **Alerts**), includes the looping 1080p Login screen, Gemini **Ask Pond AI** live microphone dialog, **persistent live pond status notification**, **drop-out issue/recommendation alerts**, and **24/7 lock-screen blinking Emergency Siren** (`PondGuardService` + `EmergencyAlertActivity`).
 - Connect to the same Wi-Fi/hotspot as your laptop and enter `http://<laptop-lan-ip>:8000` in **⚙ Settings**.
 
@@ -166,7 +166,7 @@ PONDPROOF/
 ├── start_project.bat         # Windows one-command setup & launcher
 ├── start.sh                  # Linux/macOS one-command setup & launcher
 ├── requirements.txt          # Python + pytest-cov dependencies
-└── PondProof-AI.apk          # Pre-built Android Farmer Companion APK (v1.5)
+└── PondProof-AI.apk          # Pre-built Android Farmer Companion APK (v1.6)
 ```
 
 ---
@@ -178,7 +178,7 @@ PONDPROOF/
 3. **`0:55 – 1:30` · R2 Fault vs. Anomaly + DO Crash Predictor:** On **Analytics**, inject Stuck / Drift / Spike faults vs. Night DO Crash & Algal Bloom, click **Run 20+20 Test Stream** (`100%` pass >= 80% rule), and show the **Live DO & Crash Predictor** lead-time chart.
 4. **`1:30 – 2:00` · R3 Guided Investigation & ReportLab PDF:** Complete the 4-step checklist in English/Telugu, capture the `+30m` recovery reading, and open the generated **Weekly PDF** report.
 5. **`2:00 – 2:25` · R4 Security (RBAC, Rate Limit, Audit Log):** Show Technician getting `403` on Admin-only endpoints, trigger `429` burst rate limiting, then sign in as `admin@pondproof.ai` to inspect the **Critical Action Audit Log**.
-6. **`2:25 – 3:00` · R5 Multilingual + Android Farmer App + NFR:** Switch UI to **Telugu / Hindi**, trigger HD **Listen** speech & replay the 4-step **Guide**, show `360px` mobile view + **Android Farmer APK** live notifications & blinking siren, and show `pytest --cov=backend` (`77.33%`) + `perf_benchmark.py` (`~100 ms` alerts).
+6. **`2:25 – 3:00` · R5 Multilingual + Android Farmer App + NFR:** Switch UI to **Telugu / Hindi**, trigger HD **Listen** speech & replay the 4-step **Guide**, show `360px` mobile view + **Android Farmer APK** live notifications & blinking siren, and show `pytest --cov=backend` (`77.26%`) + `perf_benchmark.py` (`~109 ms` max alert latency).
 
 ## License
 

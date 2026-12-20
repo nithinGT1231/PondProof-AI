@@ -3,6 +3,7 @@ package com.pondproof.companion
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.DownloadManager
 import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -14,6 +15,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -22,6 +24,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -59,6 +62,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var openSettingsBtn: ImageButton
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var webView: WebView
+    private lateinit var webLoadingOverlay: LinearLayout
     private lateinit var askAssistantFab: LinearLayout
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
@@ -145,6 +149,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         openSettingsBtn = findViewById(R.id.openSettingsBtn)
         bottomNav = findViewById(R.id.bottomNav)
         webView = findViewById(R.id.pondWebView)
+        webLoadingOverlay = findViewById(R.id.webLoadingOverlay)
         askAssistantFab = findViewById(R.id.askAssistantFab)
 
         tts = TextToSpeech(this, this)
@@ -277,13 +282,40 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
+        webView.settings.allowFileAccess = true
+        webView.settings.allowContentAccess = true
         webView.settings.loadWithOverviewMode = true
         webView.settings.useWideViewPort = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.clearCache(true)
         webView.addJavascriptInterface(PondAndroidBridge(), "PondAndroidBridge")
+
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            try {
+                val request = DownloadManager.Request(Uri.parse(url))
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                request.setMimeType(mimeType)
+                val cookies = CookieManager.getInstance().getCookie(url)
+                if (!cookies.isNullOrBlank()) request.addRequestHeader("Cookie", cookies)
+                request.addRequestHeader("User-Agent", userAgent)
+                request.setTitle(fileName)
+                request.setDescription("Downloading PondProof 7-Day Report...")
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                dm.enqueue(request)
+                Toast.makeText(this, "Downloading $fileName to Downloads...", Toast.LENGTH_LONG).show()
+            } catch (_e: Exception) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_err: Exception) {
+                    Toast.makeText(this, "Unable to open report download.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -312,6 +344,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 if (url != null && !url.startsWith("about:")) {
                     mainFrameError = false
+                    webLoadingOverlay.animate().cancel()
+                    webLoadingOverlay.alpha = 1f
+                    webLoadingOverlay.visibility = View.VISIBLE
                     bottomNav.visibility = View.GONE
                     askAssistantFab.visibility = View.GONE
                 }
@@ -320,8 +355,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (mainFrameError || (url != null && url.startsWith("about:"))) return
                 CookieManager.getInstance().flush()
-                guardStatusText.text = "● Live Sync (Farmer Edition) • Alert Guard Active"
+                guardStatusText.text = "● Live Sync (Farmer Edition v1.6) • Alert Guard Active"
                 guardStatusText.setTextColor(Color.parseColor("#A7F3D0"))
+                if (webLoadingOverlay.visibility == View.VISIBLE) {
+                    webLoadingOverlay.animate()
+                        .alpha(0f)
+                        .setDuration(260L)
+                        .withEndAction { webLoadingOverlay.visibility = View.GONE }
+                        .start()
+                }
                 view?.evaluateJavascript(
                     "if(window.setPondRole) window.setPondRole('farmer'); " +
                     "if(window.switchView) window.switchView('$pendingView'); " +
@@ -341,6 +383,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ) {
                 if (request?.isForMainFrame == true) {
                     mainFrameError = true
+                    webLoadingOverlay.animate().cancel()
+                    webLoadingOverlay.visibility = View.GONE
                     guardStatusText.text = "● Offline — Check Server & Tap ⚙ Settings"
                     guardStatusText.setTextColor(Color.parseColor("#FDE68A"))
                     showOfflineStateCard(view, error?.description?.toString() ?: "Server unreachable")
@@ -418,9 +462,23 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun onLoginStateChanged(isLoggedIn: Boolean) {
             runOnUiThread {
-                val visible = if (isLoggedIn) View.VISIBLE else View.GONE
-                bottomNav.visibility = visible
-                askAssistantFab.visibility = visible
+                if (isLoggedIn) {
+                    if (bottomNav.visibility != View.VISIBLE) {
+                        bottomNav.alpha = 0f
+                        bottomNav.visibility = View.VISIBLE
+                        bottomNav.animate().alpha(1f).setDuration(220L).start()
+                    }
+                    if (askAssistantFab.visibility != View.VISIBLE) {
+                        askAssistantFab.alpha = 0f
+                        askAssistantFab.scaleX = 0.9f
+                        askAssistantFab.scaleY = 0.9f
+                        askAssistantFab.visibility = View.VISIBLE
+                        askAssistantFab.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).start()
+                    }
+                } else {
+                    bottomNav.visibility = View.GONE
+                    askAssistantFab.visibility = View.GONE
+                }
             }
         }
     }

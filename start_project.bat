@@ -26,7 +26,7 @@ if exist ".venv\Scripts\python.exe" (
     )
 )
 
-"%PY_CMD%" -c "import tornado, sklearn, reportlab" 2>nul
+"%PY_CMD%" -c "import tornado, sklearn, reportlab, joblib; joblib.load('models/pond_nature_model.joblib')" 2>nul
 if errorlevel 1 (
     echo [Setup] Installing Python dependencies from requirements.txt ...
     "%PY_CMD%" -m pip install -r requirements.txt

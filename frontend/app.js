@@ -2646,9 +2646,12 @@ document.getElementById('sampleMicBtn')?.addEventListener('click', async () => {
     const clickHz = Math.min(120, Math.round(15 + avgHigh * 0.65));
     const vibRms = Number((1.2 + (avgLow / 85) * 4.5).toFixed(2));
 
-    document.getElementById('acGaspSlider').value = String(gaspIdx);
-    document.getElementById('acClickSlider').value = String(clickHz);
-    document.getElementById('acVibSlider').value = String(vibRms);
+    const gaspSlider = document.getElementById('acGaspSlider');
+    const clickSlider = document.getElementById('acClickSlider');
+    const vibSlider = document.getElementById('acVibSlider');
+    if (gaspSlider) gaspSlider.value = String(gaspIdx);
+    if (clickSlider) clickSlider.value = String(clickHz);
+    if (vibSlider) vibSlider.value = String(vibRms);
     updateAcousticSliderLabels();
     await submitAcousticPayload({
       source: 'LIVE_MIC_FFT',
@@ -3911,9 +3914,27 @@ document.querySelectorAll('#r3AnalyticsHub [data-r3-lang]').forEach(btn => {
     r3Lang = btn.dataset.r3Lang || 'en';
     document.querySelectorAll('#r3AnalyticsHub [data-r3-lang]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    const activePdfLang = (window.R5I18n && typeof window.R5I18n.getLang === 'function' && window.R5I18n.getLang() === 'te')
+      ? 'te'
+      : r3Lang;
+    const pdfHref = `/api/requirements/r3/weekly-pdf?lang=${encodeURIComponent(activePdfLang)}`;
+    const r3PdfBtn = document.getElementById('r3DownloadPdfBtn');
+    if (r3PdfBtn) r3PdfBtn.setAttribute('href', pdfHref);
+    const analyticsPdfBtn = document.getElementById('analyticsWeeklyPdfBtn');
+    if (analyticsPdfBtn) analyticsPdfBtn.setAttribute('href', pdfHref);
     r3LastSignature = '';
     renderR3ChecklistSteps();
     if (lastBackendState) renderR3AnalyticsHub(lastBackendState);
+  });
+});
+
+['r3DownloadPdfBtn', 'analyticsWeeklyPdfBtn'].forEach(btnId => {
+  document.getElementById(btnId)?.addEventListener('click', (e) => {
+    const el = e.currentTarget;
+    const settingsLang = document.getElementById('cfgVoiceLang')?.value;
+    const uiLang = (window.R5I18n && typeof window.R5I18n.getLang === 'function') ? window.R5I18n.getLang() : null;
+    const activeLang = (uiLang === 'te' || settingsLang === 'te' || r3Lang === 'te') ? 'te' : (uiLang || settingsLang || r3Lang || 'en');
+    el.setAttribute('href', `/api/requirements/r3/weekly-pdf?lang=${encodeURIComponent(activeLang)}`);
   });
 });
 
@@ -4068,7 +4089,6 @@ function stopEmergencySirenLoop() {
   }
 }
 
-let emActiveIncidentId = null;
 const emDismissedLocalIds = new Set();
 
 function syncEmergencyTakeover(em) {

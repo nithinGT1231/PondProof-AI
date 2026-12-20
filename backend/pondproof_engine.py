@@ -39,7 +39,7 @@ from backend.gemini_calibrator import (
     PHYSICAL_CHANNEL_BOUNDS,
     SpeciesCalibrationManager,
 )
-from ml.generate_and_train import build_feature_frame, compute_do_saturation
+from ml.generate_and_train import build_feature_frame, compute_do_saturation, train_and_save as train_pond_models
 
 DATA_DIR = ROOT_DIR / "data"
 MODELS_DIR = ROOT_DIR / "models"
@@ -241,8 +241,15 @@ class PondProofEngine:
         self.calibrator = calibrator or SpeciesCalibrationManager(db_path=DB_PATH, models_dir=MODELS_DIR)
         self.species_profile: dict[str, Any] = self.calibrator.get_config(mask_key=True)
 
-        self.classifier = joblib.load(MODELS_DIR / "pond_nature_model.joblib")
-        self.anomaly_model = joblib.load(MODELS_DIR / "anomaly_model.joblib")
+        clf_path = MODELS_DIR / "pond_nature_model.joblib"
+        anom_path = MODELS_DIR / "anomaly_model.joblib"
+        try:
+            self.classifier = joblib.load(clf_path)
+            self.anomaly_model = joblib.load(anom_path)
+        except (TypeError, ValueError, AttributeError, EOFError, FileNotFoundError, ModuleNotFoundError):
+            train_pond_models()
+            self.classifier = joblib.load(clf_path)
+            self.anomaly_model = joblib.load(anom_path)
         self.soft_sensor = VirtualSoftSensor()
         for model in (self.classifier, self.anomaly_model):
             if hasattr(model, "n_jobs"):
@@ -268,6 +275,7 @@ class PondProofEngine:
         }
         self.latest_state: dict[str, Any] = {}
         self.active_scenario: str = "live_stream"
+        self.preferred_language: str = "en"
         self._rec_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._last_gemini_rec_ts: float = 0.0
         self._gemini_rec_inflight: bool = False
@@ -3267,75 +3275,475 @@ class PondProofEngine:
                 conn.commit()
         return {"investigation_id": target_id, "status": status, "reading_30m": post_r, "r3_state": self.get_r3_state()}
 
-    def generate_r3_weekly_pdf(self) -> bytes:
-        """Build a ReportLab Weekly Pond Investigation & Recovery Summary PDF."""
+    @staticmethod
+    def _register_pdf_fonts(lang: str) -> tuple[str, str]:
+        """Register a Unicode/Telugu TrueType font for ReportLab when available."""
+        if lang != "te":
+            return "Helvetica", "Helvetica-Bold"
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        candidates: list[tuple[Path, int | None, int | None]] = [
+            (Path(r"C:\Windows\Fonts\Nirmala.ttc"), 0, 1),
+            (Path(r"C:\Windows\Fonts\gautami.ttf"), None, None),
+            (Path(r"C:\Windows\Fonts\gautamib.ttf"), None, None),
+            (Path("/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"), None, None),
+            (Path("/usr/share/fonts/truetype/telugu/lohit_te.ttf"), None, None),
+            (Path("/System/Library/Fonts/Supplemental/NotoSansTelugu.ttc"), 0, 1),
+        ]
+        for font_path, reg_idx, bold_idx in candidates:
+            if not font_path.exists():
+                continue
+            try:
+                reg_name = "PondTeluguReg"
+                bold_name = "PondTeluguBold"
+                if reg_name not in pdfmetrics.getRegisteredFontNames():
+                    kw_reg = {"subfontIndex": reg_idx} if reg_idx is not None else {}
+                    pdfmetrics.registerFont(TTFont(reg_name, str(font_path), **kw_reg))
+                if bold_name not in pdfmetrics.getRegisteredFontNames():
+                    if bold_idx is not None:
+                        pdfmetrics.registerFont(TTFont(bold_name, str(font_path), subfontIndex=bold_idx))
+                    else:
+                        bold_name = reg_name
+                return reg_name, bold_name
+            except Exception:
+                continue
+        return "Helvetica", "Helvetica-Bold"
+
+    def _build_farmer_three_line_summary(
+        self,
+        lang: str,
+        total_readings: int,
+        overall_safe_pct: float,
+        channel_stats: list[dict[str, Any]],
+        latest_readings: dict[str, float] | None,
+    ) -> tuple[str, list[str]]:
+        """Generate exactly 3 plain-language lines understandable by an uneducated farmer."""
+        is_te = lang == "te"
+        if total_readings == 0 or not latest_readings:
+            if is_te:
+                return (
+                    "WAIT",
+                    [
+                        "1. మీ చెరువు యంత్రం సిద్ధంగా ఉంది, కానీ గత వారం నీటి కొలతలు ఇంకా రాలేదు.",
+                        "2. నీటి విలువలు రాగానే చేపలు లేదా రొయ్యలు సురక్షితంగా ఉన్నాయో లేదో ఇక్కడ సులభంగా తెలుస్తుంది.",
+                        "3. చెరువు వద్ద సెన్సార్ బాక్స్ ఆన్‌లో ఉండి నీటిలో సరిగ్గా ఉందో ఒకసారి చూడండి.",
+                    ],
+                )
+            return (
+                "WAIT",
+                [
+                    "1. Your pond monitor is ready, and we are waiting for this week's water readings.",
+                    "2. As soon as water checks arrive, this page will tell you clearly if your fish or shrimp are safe.",
+                    "3. Please check that the sensor box is switched on and placed properly in the pond water.",
+                ],
+            )
+
+        by_ch = {item["channel"]: item for item in channel_stats}
+        do_item = by_ch.get("do_mg_l", {})
+        temp_item = by_ch.get("temp_c", {})
+        ph_item = by_ch.get("ph", {})
+        tds_item = by_ch.get("tds_ppt", {})
+        turb_item = by_ch.get("turbidity_ntu", {})
+
+        do_low = not bool(do_item.get("in_safe", True)) and float(do_item.get("latest", 6.0)) < float(do_item.get("safe_min", 5.0))
+        temp_bad = not bool(temp_item.get("in_safe", True))
+        turb_high = not bool(turb_item.get("in_safe", True))
+        ph_bad = not bool(ph_item.get("in_safe", True))
+        tds_bad = not bool(tds_item.get("in_safe", True))
+
+        if do_low:
+            if is_te:
+                return (
+                    "CARE",
+                    [
+                        "1. జాగ్రత్త అవసరం: ఈ వారం చెరువు నీటిలో గాలి (ఆక్సిజన్) తక్కువగా ఉంది.",
+                        "2. నీటిలో గాలి తగ్గితే చేపలు, రొయ్యలు ఊపిరి ఆడక ఇబ్బంది పడి నీటి పైకి వస్తాయి.",
+                        "3. వెంటనే అన్ని ఏరేటర్లు తిప్పండి, ఈరోజు మేత తగ్గించి, వీలైతే కొత్త నీరు పెట్టండి.",
+                    ],
+                )
+            return (
+                "CARE",
+                [
+                    "1. Care needed: the air (oxygen) inside your pond water dropped too low this week.",
+                    "2. When water air is low, fish and shrimp feel breathless and come up to the top.",
+                    "3. Turn on all aerators now, give less feed today, and add fresh clean water if you can.",
+                ],
+            )
+
+        if temp_bad or turb_high or ph_bad or tds_bad or overall_safe_pct < 75.0:
+            if is_te:
+                issue_parts: list[str] = []
+                if temp_bad:
+                    issue_parts.append("నీరు ఎక్కువ వేడిగా ఉంది")
+                if turb_high:
+                    issue_parts.append("నీరు మడ్డిగా లేదా మురికిగా ఉంది")
+                if ph_bad:
+                    issue_parts.append("నీటి స్వభావం (పులుపు/క్షారం) మారింది")
+                if tds_bad:
+                    issue_parts.append("నీటిలో ఉప్పు శాతం సరిగ్గా లేదు")
+                issue_text = ", ".join(issue_parts) if issue_parts else "నీటి విలువలు కొద్దిగా మారాయి"
+                return (
+                    "WATCH",
+                    [
+                        f"1. మీ చెరువుకు చిన్న జాగ్రత్త అవసరం: ఈ వారం {issue_text}.",
+                        f"2. గత 7 రోజుల్లో {overall_safe_pct:.0f}% సమయం నీరు బాగుంది, కానీ ఇప్పుడు కాస్త శ్రద్ధ పెట్టాలి.",
+                        "3. ఏరేటర్లు నడుపుతూ ఉండండి, కొద్దిగా కొత్త నీరు మార్చండి మరియు మేతను తక్కువగా వేయండి.",
+                    ],
+                )
+            issue_en: list[str] = []
+            if temp_bad:
+                issue_en.append("the water got too warm")
+            if turb_high:
+                issue_en.append("the water looks cloudy or muddy")
+            if ph_bad:
+                issue_en.append("the water balance (pH) shifted")
+            if tds_bad:
+                issue_en.append("the salt level moved outside the safe range")
+            reason_en = ", ".join(issue_en) if issue_en else "some water levels moved slightly"
+            return (
+                "WATCH",
+                [
+                    f"1. Your pond needs mild care because {reason_en} this week.",
+                    f"2. Water stayed comfortable for {overall_safe_pct:.0f}% of this week's checks, so watch it closely.",
+                    "3. Keep aerators running, exchange a little fresh water, and feed slightly less until steady.",
+                ],
+            )
+
+        if is_te:
+            return (
+                "GOOD",
+                [
+                    "1. శుభవార్త: ఈ వారం మీ చెరువు నీరు చేపలు, రొయ్యలకు చాలా సురక్షితంగా మరియు బాగుంది.",
+                    f"2. నీటిలో గాలి (ఆక్సిజన్), వేడి మరియు శుభ్రత వారం అంతా సరిగ్గా ఉన్నాయి ({overall_safe_pct:.0f}% సురక్షితం).",
+                    "3. రోజూ మాదిరిగానే ఏరేటర్లు నడిపి, సాధారణ మోతాదులో మేత వేస్తూ ఉండండి.",
+                ],
+            )
+        return (
+            "GOOD",
+            [
+                "1. Good news: your pond water stayed safe and comfortable for your fish and shrimp this week.",
+                f"2. Water air (oxygen), warmth, and cleanliness stayed steady ({overall_safe_pct:.0f}% safe this week).",
+                "3. Keep running your aerators on your normal daily routine and feed the regular amount.",
+            ],
+        )
+
+    def get_weekly_analytics_summary(self, lang: str | None = None) -> dict[str, Any]:
+        """Compute past-7-days water quality analytics without alert or log dumps."""
+        norm_lang = "te" if str(lang or self.preferred_language).strip().lower().startswith("te") else "en"
+        cutoff_dt = datetime.now(timezone.utc) - timedelta(days=7)
+        cutoff_iso = cutoff_dt.isoformat()
+
+        rows: list[dict[str, Any]] = []
+        with self._lock:
+            species_cfg = dict(self.species_profile)
+            meta = self.get_channel_meta(species_cfg)
+            latest_snap = dict(self.latest_state) if self.latest_state else {}
+            in_mem = list(self.history)
+
+        try:
+            with self._connect() as conn:
+                db_rows = conn.execute(
+                    """
+                    SELECT timestamp, do_mg_l, temp_c, ph, tds_ppt, turbidity_ntu
+                    FROM readings
+                    WHERE timestamp >= ?
+                      AND source_type NOT LIKE 'SIMULATED%'
+                    ORDER BY timestamp ASC
+                    """,
+                    (cutoff_iso,),
+                ).fetchall()
+            for r in db_rows:
+                rows.append(
+                    {
+                        "timestamp": str(r["timestamp"]),
+                        "do_mg_l": float(r["do_mg_l"]),
+                        "temp_c": float(r["temp_c"]),
+                        "ph": float(r["ph"]),
+                        "tds_ppt": float(r["tds_ppt"]),
+                        "turbidity_ntu": float(r["turbidity_ntu"]),
+                    }
+                )
+        except sqlite3.Error:
+            rows = []
+
+        if not rows and in_mem:
+            for item in in_mem:
+                rd = item.get("readings") or {}
+                ts = str(item.get("timestamp", _now_iso()))
+                if rd and ts >= cutoff_iso:
+                    rows.append(
+                        {
+                            "timestamp": ts,
+                            "do_mg_l": float(rd["do_mg_l"]),
+                            "temp_c": float(rd["temp_c"]),
+                            "ph": float(rd["ph"]),
+                            "tds_ppt": float(rd["tds_ppt"]),
+                            "turbidity_ntu": float(rd["turbidity_ntu"]),
+                        }
+                    )
+
+        latest_rd = rows[-1] if rows else (latest_snap.get("readings") or None)
+        ch_labels = {
+            "do_mg_l": ("Oxygen in Water (DO)", "నీటిలో గాలి (ఆక్సిజన్)"),
+            "temp_c": ("Water Temperature", "నీటి వేడి (ఉష్ణోగ్రత)"),
+            "ph": ("Water pH Balance", "నీటి స్వభావం (pH)"),
+            "tds_ppt": ("Salt Level (Salinity)", "ఉప్పు శాతం (సెలైనిటీ)"),
+            "turbidity_ntu": ("Water Cloudiness", "నీటి మడ్డి / శుభ్రత"),
+        }
+
+        channel_stats: list[dict[str, Any]] = []
+        safe_ratios: list[float] = []
+        for ch in CHANNELS:
+            lo, hi = [float(v) for v in meta[ch]["safe"]]
+            unit = str(meta[ch]["unit"])
+            vals = [float(r[ch]) for r in rows] if rows else []
+            latest_val = float(latest_rd[ch]) if latest_rd and ch in latest_rd else None
+            avg_val = float(np.mean(vals)) if vals else latest_val
+            min_val = float(np.min(vals)) if vals else latest_val
+            max_val = float(np.max(vals)) if vals else latest_val
+            if vals:
+                in_band = sum(1 for v in vals if lo <= v <= hi)
+                safe_pct = (in_band / len(vals)) * 100.0
+                safe_ratios.append(safe_pct)
+            elif latest_val is not None:
+                safe_pct = 100.0 if (lo <= latest_val <= hi) else 0.0
+                safe_ratios.append(safe_pct)
+            else:
+                safe_pct = 0.0
+            in_safe_now = (lo <= latest_val <= hi) if latest_val is not None else True
+            en_name, te_name = ch_labels[ch]
+            channel_stats.append(
+                {
+                    "channel": ch,
+                    "label": te_name if norm_lang == "te" else en_name,
+                    "unit": unit,
+                    "latest": round(latest_val, 2) if latest_val is not None else None,
+                    "avg": round(avg_val, 2) if avg_val is not None else None,
+                    "min": round(min_val, 2) if min_val is not None else None,
+                    "max": round(max_val, 2) if max_val is not None else None,
+                    "safe_min": round(lo, 2),
+                    "safe_max": round(hi, 2),
+                    "safe_pct": round(safe_pct, 1),
+                    "in_safe": in_safe_now,
+                }
+            )
+
+        overall_safe_pct = round(float(np.mean(safe_ratios)) if safe_ratios else 0.0, 1)
+
+        daily_buckets: dict[str, list[dict[str, Any]]] = {}
+        for r in rows:
+            day_key = str(r["timestamp"])[:10]
+            daily_buckets.setdefault(day_key, []).append(r)
+
+        daily_breakdown: list[dict[str, Any]] = []
+        for day_key in sorted(daily_buckets.keys(), reverse=True)[:7]:
+            grp = daily_buckets[day_key]
+            day_ok_checks = 0
+            day_total_checks = len(grp) * len(CHANNELS)
+            for r in grp:
+                for ch in CHANNELS:
+                    lo, hi = [float(v) for v in meta[ch]["safe"]]
+                    if lo <= float(r[ch]) <= hi:
+                        day_ok_checks += 1
+            day_safe_pct = round((day_ok_checks / max(day_total_checks, 1)) * 100.0, 1)
+            daily_breakdown.append(
+                {
+                    "date": day_key,
+                    "samples": len(grp),
+                    "avg_do": round(float(np.mean([x["do_mg_l"] for x in grp])), 2),
+                    "avg_temp": round(float(np.mean([x["temp_c"] for x in grp])), 2),
+                    "avg_ph": round(float(np.mean([x["ph"] for x in grp])), 2),
+                    "avg_tds": round(float(np.mean([x["tds_ppt"] for x in grp])), 2),
+                    "avg_turb": round(float(np.mean([x["turbidity_ntu"] for x in grp])), 1),
+                    "safe_pct": day_safe_pct,
+                    "healthy": day_safe_pct >= 80.0,
+                }
+            )
+
+        tone, three_lines = self._build_farmer_three_line_summary(
+            lang=norm_lang,
+            total_readings=len(rows),
+            overall_safe_pct=overall_safe_pct,
+            channel_stats=channel_stats,
+            latest_readings=latest_rd,
+        )
+
+        return {
+            "lang": norm_lang,
+            "species_name": species_cfg.get("species_name", "Whiteleg Shrimp"),
+            "generated_at": _now_iso(),
+            "total_readings": len(rows),
+            "days_covered": len(daily_buckets),
+            "overall_safe_pct": overall_safe_pct,
+            "summary_tone": tone,
+            "three_line_summary": three_lines,
+            "channel_stats": channel_stats,
+            "daily_breakdown": daily_breakdown,
+        }
+
+    def generate_r3_weekly_pdf(self, lang: str | None = None) -> bytes:
+        """Build a farmer-friendly 7-Day Pond Analytics ReportLab PDF (EN/TE, no alert/log clutter)."""
         from io import BytesIO
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
         from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-        r3 = self.get_r3_state()
-        species_name = self.species_profile.get("species_name", "Whiteleg Shrimp")
+        analytics = self.get_weekly_analytics_summary(lang=lang)
+        is_te = analytics["lang"] == "te"
+        font_reg, font_bold = self._register_pdf_fonts(analytics["lang"])
 
         buf = BytesIO()
-        doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+        doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=34, rightMargin=34, topMargin=34, bottomMargin=34)
         styles = getSampleStyleSheet()
         title_style = ParagraphStyle(
             "PPTitle",
             parent=styles["Heading1"],
-            fontSize=16,
+            fontName=font_bold,
+            fontSize=15.5,
+            leading=20,
             textColor=colors.HexColor("#064e3b"),
             spaceAfter=4,
         )
         sub_style = ParagraphStyle(
             "PPSub",
             parent=styles["Normal"],
-            fontSize=9.5,
+            fontName=font_reg,
+            fontSize=9.2,
+            leading=13,
             textColor=colors.HexColor("#456252"),
             spaceAfter=12,
         )
         h2_style = ParagraphStyle(
             "PPH2",
             parent=styles["Heading2"],
-            fontSize=12,
+            fontName=font_bold,
+            fontSize=11.5,
+            leading=15,
             textColor=colors.HexColor("#0f766e"),
             spaceBefore=10,
             spaceAfter=6,
         )
-        cell_style = ParagraphStyle("PPCell", parent=styles["Normal"], fontSize=8.5, leading=11)
+        box_head_style = ParagraphStyle(
+            "PPBoxHead",
+            parent=styles["Normal"],
+            fontName=font_bold,
+            fontSize=11,
+            leading=15,
+            textColor=colors.HexColor("#064e3b"),
+            spaceAfter=4,
+        )
+        box_line_style = ParagraphStyle(
+            "PPBoxLine",
+            parent=styles["Normal"],
+            fontName=font_reg,
+            fontSize=10,
+            leading=15,
+            textColor=colors.HexColor("#1e293b"),
+            spaceAfter=2,
+        )
+        cell_style = ParagraphStyle("PPCell", parent=styles["Normal"], fontName=font_reg, fontSize=8.5, leading=12)
+        cell_bold_style = ParagraphStyle("PPCellBold", parent=styles["Normal"], fontName=font_bold, fontSize=8.5, leading=12)
+        th_style = ParagraphStyle(
+            "PPTH",
+            parent=styles["Normal"],
+            fontName=font_bold,
+            fontSize=8.8,
+            leading=12,
+            textColor=colors.white,
+        )
 
-        story = [
-            Paragraph("PONDPROOF AI — Weekly Pond Investigation & Recovery Report", title_style),
-            Paragraph(
-                f"Generated: {_now_iso()[:19].replace('T', ' ')} UTC  |  Active Species: {species_name}  |  Team Mavericks (HWA26-N6R9)",
-                sub_style,
-            ),
-            Paragraph("1. Weekly Per-Pond Summary", h2_style),
+        gen_time = str(analytics["generated_at"])[:16].replace("T", " ")
+        species_name = str(analytics["species_name"])
+        total_cnt = analytics["total_readings"]
+        days_cnt = analytics["days_covered"]
+
+        if is_te:
+            title_txt = "PONDPROOF AI - గత 7 రోజుల చెరువు నీటి విశ్లేషణ నివేదిక"
+            sub_txt = f"తేదీ: {gen_time} UTC  |  జాతి: {species_name}  |  గత 7 రోజుల డేటా: {total_cnt} కొలతలు ({days_cnt} రోజులు)"
+            box_heading = "మీ చెరువు ఎలా ఉంది? (సులభమైన 3 మాటలు)"
+            sec1_heading = "1. గత 7 రోజుల నీటి విశ్లేషణ (Water Quality Analytics)"
+            sec2_heading = "2. రోజువారీ 7 రోజుల సగటు వివరాలు (Daily Trend)"
+            param_headers = ["నీటి అంశం", "తాజా విలువ", "7 రోజుల సగటు", "కనిష్ట - గరిష్ట", "సురక్షిత పరిధి", "స్థితి"]
+            daily_headers = ["తేదీ", "కొలతలు", "ఆక్సిజన్", "వేడి", "pH", "ఉప్పు", "రోజు స్థితి"]
+            good_lbl, care_lbl = "బాగుంది", "జాగ్రత్త"
+            no_data_msg = "గత 7 రోజుల డేటా ఇంకా నమోదు కాలేదు."
+        else:
+            title_txt = "PONDPROOF AI - Past 7 Days Pond Analytics Report"
+            sub_txt = f"Generated: {gen_time} UTC  |  Species: {species_name}  |  Past 7 Days: {total_cnt} readings ({days_cnt} day(s))"
+            box_heading = "How Your Pond Is Doing (Simple 3-Line Farmer Summary)"
+            sec1_heading = "1. Past 7 Days Water Quality Analytics"
+            sec2_heading = "2. Day-by-Day 7-Day Trend"
+            param_headers = ["Water Measure", "Latest", "7-Day Avg", "7-Day Min - Max", "Safe Target", "Status"]
+            daily_headers = ["Date", "Samples", "Avg Oxygen", "Avg Temp", "Avg pH", "Avg Salt", "Condition"]
+            good_lbl, care_lbl = "Good", "Needs Care"
+            no_data_msg = "No telemetry readings recorded in the past 7 days yet."
+
+        tone = analytics["summary_tone"]
+        tone_bg = {
+            "GOOD": "#ecfdf5",
+            "WATCH": "#fffbeb",
+            "CARE": "#fef2f2",
+            "WAIT": "#f8fafc",
+        }.get(tone, "#ecfdf5")
+        tone_border = {
+            "GOOD": "#10b981",
+            "WATCH": "#f59e0b",
+            "CARE": "#ef4444",
+            "WAIT": "#94a3b8",
+        }.get(tone, "#10b981")
+
+        summary_flow: list[Any] = [Paragraph(box_heading, box_head_style)]
+        for line in analytics["three_line_summary"]:
+            summary_flow.append(Paragraph(line, box_line_style))
+
+        summary_card = Table([[summary_flow]], colWidths=[525])
+        summary_card.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(tone_bg)),
+                    ("BOX", (0, 0), (-1, -1), 1.2, colors.HexColor(tone_border)),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                    ("TOPPADDING", (0, 0), (-1, -1), 10),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                ]
+            )
+        )
+
+        story: list[Any] = [
+            Paragraph(title_txt, title_style),
+            Paragraph(sub_txt, sub_style),
+            summary_card,
+            Spacer(1, 10),
+            Paragraph(sec1_heading, h2_style),
         ]
 
-        sum_rows = [["Pond", "Total Alerts", "Actions Logged", "Recovered", "Avg Recovery (min)"]]
-        for row in r3["weekly_summary"]:
-            avg_txt = f"{row['avg_recovery_min']} min" if row["avg_recovery_min"] is not None else "--"
-            sum_rows.append(
+        param_rows: list[list[Any]] = [[Paragraph(h, th_style) for h in param_headers]]
+        for item in analytics["channel_stats"]:
+            u = item["unit"]
+            latest_s = f"{item['latest']} {u}" if item["latest"] is not None else "--"
+            avg_s = f"{item['avg']} {u}" if item["avg"] is not None else "--"
+            rng_s = f"{item['min']} - {item['max']}" if item["min"] is not None else "--"
+            safe_s = f"{item['safe_min']} - {item['safe_max']} {u}"
+            st_s = f"{good_lbl} ({item['safe_pct']:.0f}%)" if item["in_safe"] else f"{care_lbl} ({item['safe_pct']:.0f}%)"
+            param_rows.append(
                 [
-                    Paragraph(row["pond_name"], cell_style),
-                    str(row["total_alerts"]),
-                    str(row["actions_logged"]),
-                    str(row["recovered_count"]),
-                    avg_txt,
+                    Paragraph(item["label"], cell_bold_style),
+                    Paragraph(latest_s, cell_style),
+                    Paragraph(avg_s, cell_style),
+                    Paragraph(rng_s, cell_style),
+                    Paragraph(safe_s, cell_style),
+                    Paragraph(st_s, cell_bold_style),
                 ]
             )
 
-        sum_tbl = Table(sum_rows, colWidths=[185, 75, 85, 75, 100])
-        sum_tbl.setStyle(
+        param_tbl = Table(param_rows, colWidths=[125, 72, 72, 82, 92, 82])
+        param_tbl.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#064e3b")),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 9),
-                    ("ALIGN", (1, 0), (-1, -1), "CENTER"),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
                     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f4f8f5")]),
@@ -3344,48 +3752,34 @@ class PondProofEngine:
                 ]
             )
         )
-        story.append(sum_tbl)
+        story.append(param_tbl)
         story.append(Spacer(1, 12))
-        story.append(Paragraph("2. Logged Alerts, Actions Taken & +30m Recovery Readings", h2_style))
+        story.append(Paragraph(sec2_heading, h2_style))
 
-        inv_rows = [["Pond & Time", "Anomaly", "Actions Taken", "Initial -> +30m Reading", "Recovery"]]
-        invs = r3["investigations"]
-        if not invs:
-            inv_rows.append(
-                [
-                    Paragraph("Pond 1", cell_style),
-                    Paragraph("No investigations logged yet", cell_style),
-                    Paragraph("Use Analytics -> Guided Investigation to log steps.", cell_style),
-                    "--",
-                    "--",
-                ]
-            )
+        daily_rows: list[list[Any]] = [[Paragraph(h, th_style) for h in daily_headers]]
+        if not analytics["daily_breakdown"]:
+            daily_rows.append([Paragraph(no_data_msg, cell_style), "--", "--", "--", "--", "--", "--"])
         else:
-            for inv in invs[:20]:
-                init_r = inv["initial_readings"] or {}
-                post_r = inv["reading_30m_later"] or {}
-                init_str = f"DO:{init_r.get('do_mg_l', '--')} pH:{init_r.get('ph', '--')}"
-                post_str = f"DO:{post_r.get('do_mg_l', '--')} pH:{post_r.get('ph', '--')}" if post_r else "Pending +30m"
-                rec_str = f"{inv['status']}\n({inv['recovery_minutes']} min)" if inv["recovery_minutes"] else inv["status"]
-                inv_rows.append(
+            for d in analytics["daily_breakdown"]:
+                d_st = f"{good_lbl} ({d['safe_pct']:.0f}%)" if d["healthy"] else f"{care_lbl} ({d['safe_pct']:.0f}%)"
+                daily_rows.append(
                     [
-                        Paragraph(f"<b>{inv['pond_id'].upper()}</b><br/>{inv['action_timestamp'][:16].replace('T', ' ')}", cell_style),
-                        Paragraph(inv["alert_title_en"], cell_style),
-                        Paragraph(inv["action_taken_summary"], cell_style),
-                        Paragraph(f"{init_str}<br/>-&gt; {post_str}", cell_style),
-                        Paragraph(rec_str.replace("\n", "<br/>"), cell_style),
+                        Paragraph(d["date"], cell_bold_style),
+                        Paragraph(str(d["samples"]), cell_style),
+                        Paragraph(f"{d['avg_do']} mg/L", cell_style),
+                        Paragraph(f"{d['avg_temp']} C", cell_style),
+                        Paragraph(f"{d['avg_ph']}", cell_style),
+                        Paragraph(f"{d['avg_tds']} ppt", cell_style),
+                        Paragraph(d_st, cell_bold_style),
                     ]
                 )
 
-        inv_tbl = Table(inv_rows, colWidths=[85, 115, 130, 120, 70])
-        inv_tbl.setStyle(
+        daily_tbl = Table(daily_rows, colWidths=[82, 55, 76, 70, 58, 76, 108])
+        daily_tbl.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f766e")),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 8.2),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
                     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f6fbf8")]),
                     ("TOPPADDING", (0, 0), (-1, -1), 5),
@@ -3393,7 +3787,7 @@ class PondProofEngine:
                 ]
             )
         )
-        story.append(inv_tbl)
+        story.append(daily_tbl)
         doc.build(story)
         return buf.getvalue()
 

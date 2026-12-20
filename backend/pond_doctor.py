@@ -198,7 +198,11 @@ class PondDoctorAnalyzer:
         meta_path = MODELS_DIR / "pond_doctor_metadata.json"
         if not model_path.exists() or not meta_path.exists():
             train_and_save()
-        self.model = joblib.load(model_path)
+        try:
+            self.model = joblib.load(model_path)
+        except (TypeError, ValueError, AttributeError, EOFError, FileNotFoundError, ModuleNotFoundError):
+            train_and_save()
+            self.model = joblib.load(model_path)
         if hasattr(self.model, "n_jobs"):
             self.model.n_jobs = 1
         self.metadata = json.loads(meta_path.read_text(encoding="utf-8"))

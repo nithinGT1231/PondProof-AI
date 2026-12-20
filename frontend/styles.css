@@ -6272,7 +6272,8 @@ body.android-embed .mobile-menu-btn,
 body.android-embed .sidebar,
 body.android-embed .sidebar-backdrop,
 body.android-embed #view-r4-security,
-body.android-embed #loginPresetTech {
+body.android-embed #loginPresetTech,
+body.android-embed .pp-cred-tech {
   display: none !important;
 }
 
@@ -7840,4 +7841,40 @@ body[data-pond-role="farmer"] #view-analytics #reqPanel-R2 .r2-panel {
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
+}
+
+/* ================= PONDPROOF v1.6 SMOOTH GRAPHICS & GPU COMPOSITING ================= */
+.water-wave,
+.sensor-card,
+.panel-card,
+.gauge-card,
+.settings-glass-card,
+.pp-login-card,
+.aqua-trans-card {
+  will-change: transform;
+}
+
+.sensor-card,
+.panel-card,
+.gauge-card,
+.settings-glass-card,
+.r3-panel-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease;
+}
+
+.btn-export,
+.r3-pdf-btn,
+.pp-lang-btn,
+.nav-item-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.18s ease,
+              box-shadow 0.18s ease,
+              color 0.18s ease;
+}
+
+.btn-export:active,
+.r3-pdf-btn:active {
+  transform: scale(0.97);
 }

@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 
-  <link rel="stylesheet" href="styles.css?v=pond35" />
+  <link rel="stylesheet" href="styles.css?v=pond36" />
 </head>
 <body>
   <a href="#mainContent" class="skip-to-content">Skip to main content</a>
@@ -41,7 +41,7 @@
       <div class="pp-login-video-scrim"></div>
       <div class="pp-login-corner-badge">
         <img src="static/images/pondproof-logo.png" alt="PondProof AI" />
-        <span>PONDPROOF AI • Smart Pond Monitor</span>
+        <span>PONDPROOF AI v1.6 • Smart Pond Monitor</span>
       </div>
     </div>
 
@@ -70,7 +70,7 @@
           <div id="loginErrorMsg" class="pp-login-error" role="alert"></div>
           <button type="submit" class="pp-login-submit" id="loginSubmitBtn">Sign In</button>
           <div class="pp-login-creds-note">
-            <span class="pp-cred-farmer">Farmer: <code>farmer@pondproof.ai</code> / <code>farmer123</code></span><span class="pp-cred-tech role-tech-only"><br />
+            <span class="pp-cred-farmer">Farmer: <code>farmer@pondproof.ai</code> / <code>farmer123</code></span><span class="pp-cred-tech"><br />
             Tech: <code>tech@pondproof.ai</code> / <code>tech123</code></span>
           </div>
         </form>
@@ -128,7 +128,7 @@
           />
         </div>
         <div class="brand-title">PONDPROOF AI</div>
-        <div class="brand-subtitle">Smart Monitoring. Healthy Ponds.</div>
+        <div class="brand-subtitle">v1.6 • Smart Monitoring. Healthy Ponds.</div>
       </div>
 
       <nav class="sidebar-nav">
@@ -697,7 +697,10 @@
                 </h2>
                 <p class="subtitle" id="analyticsSubtitle">Multi-parameter statistical breakdown (Connected to PONDPROOF AI Live Stream).</p>
               </div>
-              <button class="btn-export" id="exportCsvBtn" type="button">Export Live CSV</button>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="/api/requirements/r3/weekly-pdf" target="_blank" rel="noopener" class="btn-export text-decoration-none" id="analyticsWeeklyPdfBtn">📄 7-Day Pond PDF</a>
+                <button class="btn-export" id="exportCsvBtn" type="button">Export Live CSV</button>
+              </div>
             </div>
 
             <!-- Panoramic Habitat & Buoy Photo Ribbon -->
@@ -2656,6 +2659,6 @@
   <div id="pondToastContainer" class="pond-toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="i18n_r5.js?v=pond5"></script>
-  <script src="app.js?v=pond33"></script>
+  <script src="app.js?v=pond35"></script>
 </body>
 </html>

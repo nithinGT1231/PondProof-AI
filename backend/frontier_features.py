@@ -63,7 +63,11 @@ class VirtualSoftSensor:
         bundle_path = MODELS_DIR / "soft_sensor_models.joblib"
         if not bundle_path.exists():
             train_and_save()
-        bundle = joblib.load(bundle_path)
+        try:
+            bundle = joblib.load(bundle_path)
+        except (TypeError, ValueError, AttributeError, EOFError, FileNotFoundError, ModuleNotFoundError):
+            train_and_save()
+            bundle = joblib.load(bundle_path)
         self.models: dict[str, Any] = bundle["models"]
         for m in self.models.values():
             if hasattr(m, "n_jobs"):

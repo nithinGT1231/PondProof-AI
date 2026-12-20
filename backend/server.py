@@ -1347,9 +1347,11 @@ class R3WeeklyPdfHandler(tornado.web.RequestHandler):
         self.engine = engine
 
     def get(self) -> None:
-        pdf_bytes = self.engine.generate_r3_weekly_pdf()
+        lang = (self.get_argument("lang", "") or "").strip().lower() or None
+        pdf_bytes = self.engine.generate_r3_weekly_pdf(lang=lang)
+        fname = "pondproof_weekly_report_te.pdf" if (lang and lang.startswith("te")) else "pondproof_weekly_report.pdf"
         self.set_header("Content-Type", "application/pdf")
-        self.set_header("Content-Disposition", 'attachment; filename="pondproof_weekly_report.pdf"')
+        self.set_header("Content-Disposition", f'attachment; filename="{fname}"')
         self.set_header("Cache-Control", "no-store")
         self.write(pdf_bytes)
 

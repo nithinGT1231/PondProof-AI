@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_emergency_chip"
+        android:background="@drawable/bg_dialog_surface"
         android:hint="http://192.168.1.6:8000"
         android:importantForAutofill="no"
         android:inputType="textUri"
@@ -31,7 +31,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Tip: Check the Mobile LAN URL printed in your laptop terminal (port 8000)."
+        android:text="PondProof AI v1.6 • Check the Mobile LAN URL printed in your laptop terminal (port 8000)."
         android:textColor="#475569"
         android:textSize="11.5sp" />
 

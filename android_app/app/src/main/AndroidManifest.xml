@@ -29,9 +29,9 @@
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
-        android:icon="@drawable/ic_pond_alert"
+        android:icon="@drawable/ic_pond_logo"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_pond_alert"
+        android:roundIcon="@drawable/ic_pond_logo"
         android:supportsRtl="true"
         android:theme="@style/Theme.PondProof"
         android:usesCleartextTraffic="true">

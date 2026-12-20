@@ -789,6 +789,11 @@
         r3LangBtn.click();
       }
     }
+    const pdfHref = `/api/requirements/r3/weekly-pdf?lang=${encodeURIComponent(lang)}`;
+    const r3PdfBtn = document.getElementById('r3DownloadPdfBtn');
+    if (r3PdfBtn) r3PdfBtn.setAttribute('href', pdfHref);
+    const analyticsPdfBtn = document.getElementById('analyticsWeeklyPdfBtn');
+    if (analyticsPdfBtn) analyticsPdfBtn.setAttribute('href', pdfHref);
   }
 
   function setGlobalLanguage(lang) {
