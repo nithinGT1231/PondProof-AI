@@ -138,7 +138,7 @@ Copy `.env.example` to `.env` (automatic when using `start_project.bat` / `start
    python -u tests/perf_benchmark.py
    ```
 
-See [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.26%`), alert latency (`54.87 ms – 109.25 ms`), and burst throughput (`52.6 req/s`).
+See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) for full architecture, hardware, ML, RBAC, REST API, and Android documentation, and [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md) for measured coverage (`77.26%`), alert latency (`54.87 ms – 109.25 ms`), and burst throughput (`52.6 req/s`).
 
 ---
 
@@ -160,7 +160,9 @@ PONDPROOF/
 ├── hardware/                 # ESP32 5-knob HIL firmware & USB-Serial bridge
 ├── ml/ & models/             # RandomForest, IsolationForest, Soft Sensors & Pond Doctor models
 ├── tests/                    # End-to-end tests (test_pondproof.py) & NFR benchmark (perf_benchmark.py)
-├── docs/TEST_EVIDENCE.md     # Measured pytest-cov & NFR latency/throughput evidence
+├── docs/
+│   ├── PROJECT_DOCUMENTATION.md  # Full technical, API, hardware, ML & Android documentation
+│   └── TEST_EVIDENCE.md          # Measured pytest-cov & NFR latency/throughput evidence
 ├── Dockerfile                # Container image for one-command deployment
 ├── docker-compose.yml        # One-command containerized launch (`docker compose up`)
 ├── start_project.bat         # Windows one-command setup & launcher
